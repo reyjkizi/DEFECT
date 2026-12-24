@@ -59,6 +59,7 @@ void ADefectRobot::ResetRoute()
 {
     RepathRemaining = 0.0f;
     FollowPath.Reset();
+    RecoveryWaypoints.Reset();
     bRecovering = false;
 }
 
@@ -153,12 +154,17 @@ void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
     if (Relay && FVector::DistSquared2D(Current, Goal) <= FMath::Square(48.0)) return;
     Goal.Z = Current.Z;
 
-    // Finish a local detour before asking the navmesh for a new route.
+    // Finish the local detour before replanning, otherwise the route can immediately hit the same obstacle.
     if (bRecovering)
     {
-        if (FVector::DistSquared2D(Current, RecoveryWaypoint) > FMath::Square(8.0))
+        while (!RecoveryWaypoints.IsEmpty() &&
+            FVector::DistSquared2D(Current, RecoveryWaypoints[0]) <= FMath::Square(8.0))
         {
-            MoveToward(RecoveryWaypoint, Goal, DeltaSeconds);
+            RecoveryWaypoints.RemoveAt(0);
+        }
+        if (!RecoveryWaypoints.IsEmpty())
+        {
+            MoveToward(RecoveryWaypoints[0], Goal, DeltaSeconds);
             return;
         }
         bRecovering = false;
@@ -212,13 +218,14 @@ void ADefectRobot::MoveToward(const FVector& Waypoint, const FVector& Goal, floa
     SetActorLocation(FMath::VInterpConstantTo(GetActorLocation(), Waypoint, DeltaSeconds, IsCaptured() ? 420.0f : 240.0f), true, &Hit);
     if (Hit.bBlockingHit)
     {
-        bRecovering = ChooseRecoveryWaypoint(Hit, Goal);
+        bRecovering = ChooseRecoveryRoute(Hit, Goal);
         RepathRemaining = 0.0f;
     }
 }
 
-bool ADefectRobot::ChooseRecoveryWaypoint(const FHitResult& Hit, const FVector& Goal)
+bool ADefectRobot::ChooseRecoveryRoute(const FHitResult& Hit, const FVector& Goal)
 {
+    RecoveryWaypoints.Reset();
     UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(GetRootComponent());
     const UPrimitiveComponent* Blocker = Hit.GetComponent();
     UWorld* World = GetWorld();
@@ -226,7 +233,7 @@ bool ADefectRobot::ChooseRecoveryWaypoint(const FHitResult& Hit, const FVector& 
 
     const FVector Current = GetActorLocation();
     const FVector Half = Body->Bounds.BoxExtent;
-    const FBox Box = Blocker->Bounds.GetBox().ExpandBy(FVector(Half.X + 15.0, Half.Y + 15.0, 0.0));
+    const FBox Box = Blocker->Bounds.GetBox().ExpandBy(FVector(Half.X + 18.0, Half.Y + 18.0, 0.0));
     const FVector Corners[] = {
         FVector(Box.Min.X, Box.Min.Y, Current.Z),
         FVector(Box.Min.X, Box.Max.Y, Current.Z),
@@ -237,10 +244,9 @@ bool ADefectRobot::ChooseRecoveryWaypoint(const FHitResult& Hit, const FVector& 
     const ANavigationData* Data = Nav ? Nav->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) : nullptr;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(DefectRecovery), false, this);
     const FCollisionShape Shape = FCollisionShape::MakeBox(Half - FVector(1.0));
-    double BestScore = TNumericLimits<double>::Max();
+    TArray<FVector> Candidates;
     for (FVector Candidate : Corners)
     {
-        if (FVector::DistSquared2D(Current, Candidate) < FMath::Square(12.0)) continue;
         if (Data)
         {
             FNavLocation Projected;
@@ -249,15 +255,57 @@ bool ADefectRobot::ChooseRecoveryWaypoint(const FHitResult& Hit, const FVector& 
             Candidate.X = Projected.Location.X;
             Candidate.Y = Projected.Location.Y;
         }
+        Candidates.Add(Candidate);
+    }
+
+    auto Sweep = [&](const FVector& From, const FVector& To, FHitResult& Result)
+    {
+        return World->SweepSingleByProfile(Result, From, To, FQuat::Identity,
+            Body->GetCollisionProfileName(), Shape, Params);
+    };
+    auto LeavesBlocker = [&](const FVector& From)
+    {
         FHitResult Obstruction;
-        if (World->SweepSingleByProfile(Obstruction, Current, Candidate, FQuat::Identity,
-            Body->GetCollisionProfileName(), Shape, Params)) continue;
-        const double Score = FVector::Dist2D(Current, Candidate) + FVector::Dist2D(Candidate, Goal);
-        if (Score < BestScore)
+        return !Sweep(From, Goal, Obstruction) || Obstruction.GetComponent() != Blocker;
+    };
+
+    double BestScore = TNumericLimits<double>::Max();
+    double FallbackScore = TNumericLimits<double>::Max();
+    FVector Fallback = FVector::ZeroVector;
+    for (const FVector& First : Candidates)
+    {
+        FHitResult Obstruction;
+        if (FVector::DistSquared2D(Current, First) < FMath::Square(12.0) || Sweep(Current, First, Obstruction)) continue;
+        const double FirstDistance = FVector::Dist2D(Current, First);
+        const double SingleScore = FirstDistance + FVector::Dist2D(First, Goal);
+        if (SingleScore < FallbackScore)
         {
-            BestScore = Score;
-            RecoveryWaypoint = Candidate;
+            FallbackScore = SingleScore;
+            Fallback = First;
+        }
+        if (LeavesBlocker(First) && SingleScore < BestScore)
+        {
+            BestScore = SingleScore;
+            RecoveryWaypoints = {First};
+        }
+
+        // A single near corner can send the next nav query straight back into a moving blocker.
+        // Finish a second clear corner if the first one doesn't actually get us around it.
+        for (const FVector& Second : Candidates)
+        {
+            if (FVector::DistSquared2D(First, Second) < FMath::Square(12.0) ||
+                Sweep(First, Second, Obstruction) || !LeavesBlocker(Second)) continue;
+            const double Score = FirstDistance + FVector::Dist2D(First, Second) + FVector::Dist2D(Second, Goal);
+            if (Score < BestScore)
+            {
+                BestScore = Score;
+                RecoveryWaypoints = {First, Second};
+            }
         }
     }
-    return BestScore < TNumericLimits<double>::Max();
+    if (RecoveryWaypoints.IsEmpty() && FallbackScore < TNumericLimits<double>::Max())
+    {
+        RecoveryWaypoints = {Fallback};
+    }
+    return !RecoveryWaypoints.IsEmpty();
 }

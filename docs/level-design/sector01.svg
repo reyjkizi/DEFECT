@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="440" viewBox="0 0 1100 440">
+  <title>DEFECT — Сектор 01: блок-аут маршрута</title>
+  <desc>План карты с безопасным входом, залом охраны, альтернативным открытием шлюза, техническим каналом, поворотом и силовым полем.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e2e8f0"/></marker>
+  </defs>
+  <style>text{font-family:Segoe UI,Arial,sans-serif;fill:#e6ebf2}.head{font-size:25px;font-weight:700}.sub{font-size:13px;fill:#9ba9bc}.zone{font-size:14px;font-weight:600;fill:#e4eaf1}.tiny{font-size:11px;fill:#e7edf4}.legend{font-size:13px;fill:#d0dae6}</style>
+  <rect width="1100" height="440" rx="12" fill="#17202d"/>
+  <text x="34" y="38" class="head">DEFECT — СЕКТОР 01</text>
+  <text x="34" y="61" class="sub">Схема игрового блок-аута · направление маршрута и ключевые точки (не финальная графика)</text>
+  <rect x="80" y="162.5" width="97.5" height="54" rx="3" fill="#303f51" stroke="#566475" stroke-width="1.4"/>
+  <rect x="177.5" y="99.5" width="270" height="180" rx="3" fill="#523c28" stroke="#d69b4d" stroke-width="1.4"/>
+  <rect x="447.5" y="107" width="180" height="165" rx="3" fill="#254448" stroke="#65cbbf" stroke-width="1.4"/>
+  <rect x="627.5" y="159.5" width="105" height="60" rx="3" fill="#293952" stroke="#6f98d3" stroke-width="1.4"/>
+  <rect x="732.5" y="159.5" width="60" height="165" rx="3" fill="#293952" stroke="#6f98d3" stroke-width="1.4"/>
+  <rect x="792.5" y="264.5" width="195" height="60" rx="3" fill="#293952" stroke="#6f98d3" stroke-width="1.4"/>
+  <rect x="273.5" y="167" width="33" height="24" rx="3" fill="#bd8c43" stroke="#e3b16a" stroke-width="1.4"/>
+  <rect x="335" y="204.5" width="27" height="24" rx="3" fill="#bd8c43" stroke="#e3b16a" stroke-width="1.4"/>
+  <rect x="372.5" y="173" width="30" height="24" rx="3" fill="#bd8c43" stroke="#e3b16a" stroke-width="1.4"/>
+  <rect x="240.5" y="234.5" width="15" height="15" rx="3" fill="#8c795d" stroke="#566475" stroke-width="1.4"/>
+  <rect x="518" y="113" width="54" height="33" rx="3" fill="#1b737b" stroke="#6ee7dd" stroke-width="1.8"/>
+  <rect x="521.75" y="213.05" width="34.5" height="21.9" rx="3" fill="#49797d" stroke="#72bfc3" stroke-width="1.4"/>
+  <rect x="580.25" y="234.5" width="22.5" height="24" rx="3" fill="#49797d" stroke="#72bfc3" stroke-width="1.4"/>
+  <line x1="447.5" y1="174.5" x2="447.5" y2="204.5" stroke="#f0d090" stroke-width="5" stroke-linecap="round"/>
+  <line x1="627.5" y1="174.5" x2="627.5" y2="204.5" stroke="#82ddd3" stroke-width="5" stroke-linecap="round"/>
+  <line x1="890" y1="270.5" x2="890" y2="318.5" stroke="#66a4f1" stroke-width="5" stroke-linecap="round"/>
+  <polyline points="95,189.5 249.5,189.5 249.5,144.5 395,144.5" fill="none" stroke="#d4e3f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <polyline points="395,144.5 417.5,137 431.75,189.5 447.5,189.5 477.5,189.5 492.5,137" fill="none" stroke="#59d7e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="395,144.5 429.5,144.5 429.5,227 420.5,249.5 432.5,189.5" fill="none" stroke="#f4b255" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="492.5,137 545,129.5 568.8499999999999,129.5" fill="none" stroke="#6defd7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+  <polyline points="500,168.5 608,168.5 608,189.5 651.5,189.5 762.5,189.5 762.5,294.5 890,294.5 969.5,294.5" fill="none" stroke="#d4e3f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <circle cx="95" cy="189.5" r="5.5" fill="#e4eaf3" stroke="#18212e" stroke-width="1.7"/><text x="95" y="180.5" class="tiny" text-anchor="middle">Вход</text>
+  <circle cx="215" cy="170" r="5.5" fill="#b0a5ff" stroke="#18212e" stroke-width="1.7"/><text x="215" y="183.5" class="tiny" text-anchor="middle">Робот</text>
+  <circle cx="351.5" cy="246.5" r="5.5" fill="#e34d70" stroke="#18212e" stroke-width="1.7"/><text x="351.5" y="260" class="tiny" text-anchor="middle">Охрана</text>
+  <circle cx="365" cy="122" r="5.5" fill="#b0a5ff" stroke="#18212e" stroke-width="1.7"/><text x="365" y="113" class="tiny" text-anchor="middle">Резерв</text>
+  <circle cx="417.5" cy="137" r="5.5" fill="#63e1f2" stroke="#18212e" stroke-width="1.7"/><text x="417.5" y="128" class="tiny" text-anchor="middle">Реле F</text>
+  <circle cx="420.5" cy="249.5" r="5.5" fill="#ff7655" stroke="#18212e" stroke-width="1.7"/><text x="420.5" y="263" class="tiny" text-anchor="middle">Терминал E</text>
+  <circle cx="482" cy="159.5" r="5.5" fill="#ffd49a" stroke="#18212e" stroke-width="1.7"/><text x="482" y="150.5" class="tiny" text-anchor="middle">Разведчик</text>
+  <circle cx="568.8499999999999" cy="129.5" r="5.5" fill="#69e2cd" stroke="#18212e" stroke-width="1.7"/><text x="568.8499999999999" y="120.5" class="tiny" text-anchor="middle">Панель</text>
+  <circle cx="575" cy="239" r="5.5" fill="#e34d70" stroke="#18212e" stroke-width="1.7"/><text x="575" y="252.5" class="tiny" text-anchor="middle">Охрана</text>
+  <circle cx="890" cy="321.5" r="5.5" fill="#ffc558" stroke="#18212e" stroke-width="1.7"/><text x="890" y="335" class="tiny" text-anchor="middle">Выключатель</text>
+  <circle cx="969.5" cy="294.5" r="5.5" fill="#6df3a0" stroke="#18212e" stroke-width="1.7"/><text x="969.5" y="285.5" class="tiny" text-anchor="middle">Выход</text>
+  <text x="297.5" y="110.75" class="zone" text-anchor="middle">ЗАЛ ОХРАНЫ</text>
+  <text x="539" y="110.75" class="zone" text-anchor="middle">ТЕХНИЧЕСКАЯ ЗОНА</text>
+  <text x="683" y="171.5" class="zone" text-anchor="middle">КОРИДОР</text>
+  <text x="879.5" y="276.5" class="zone" text-anchor="middle">СИЛОВОЙ КОРИДОР</text>
+  <line x1="34" y1="380" x2="1066" y2="380" stroke="#39475a"/>
+  <circle cx="43" cy="407" r="5.5" fill="#e34d70"/><text x="55" y="411" class="legend">Враждебный робот</text>
+  <circle cx="230" cy="407" r="5.5" fill="#b0a5ff"/><text x="242" y="411" class="legend">Нейтральная цель</text>
+  <line x1="427" y1="407" x2="451" y2="407" stroke="#59d7e5" stroke-width="3" stroke-dasharray="5 3"/><text x="460" y="411" class="legend">Реле союзника</text>
+  <line x1="620" y1="407" x2="644" y2="407" stroke="#f4b255" stroke-width="3" stroke-dasharray="5 3"/><text x="652" y="411" class="legend">Терминал</text>
+  <line x1="800" y1="407" x2="824" y2="407" stroke="#d4e3f0" stroke-width="3" stroke-dasharray="5 3"/><text x="832" y="411" class="legend">Путь эвакуации</text>
+</svg>
