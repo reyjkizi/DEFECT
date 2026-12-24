@@ -4,6 +4,7 @@
 #include "DefectTarget.h"
 #include "DefectRobot.h"
 #include "DefectScout.h"
+#include "DefectTimedSwitch.h"
 #include "Engine/Canvas.h"
 
 void ADefectHUD::DrawHUD()
@@ -40,6 +41,14 @@ void ADefectHUD::DrawHUD()
     const bool bAlliesFull = AllyCount >= Energy->GetMaxAllies();
     DrawText(FString::Printf(TEXT("ALLIES  %d / %d"), AllyCount, Energy->GetMaxAllies()),
         bAlliesFull ? FLinearColor(1.0f, 0.63f, 0.18f) : FLinearColor::White, X, Y + 60);
+    if (const ADefectTimedSwitch* Switch = Character->GetActiveInterference())
+    {
+        const FString Timer = Switch->GetRemainingTime() > 0.0f
+            ? FString::Printf(TEXT("FIELD OFFLINE  %.1f s"), Switch->GetRemainingTime())
+            : TEXT("FIELD WAITING FOR CLEARANCE");
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), X - 8, Y - 42, Width + 16, 28);
+        DrawText(Timer, FLinearColor(1.0f, 0.63f, 0.18f), X, Y - 36);
+    }
     const float CenterX = Canvas->ClipX * 0.5f;
     const float CenterY = Canvas->ClipY * 0.5f;
     DrawRect(FLinearColor::Black, CenterX - 3, CenterY - 3, 6, 6);
@@ -66,7 +75,14 @@ void ADefectHUD::DrawHUD()
         const bool bRobot = Target->IsA<ADefectRobot>();
         FString TargetStatus;
         FLinearColor TargetColor = FLinearColor::White;
-        if (Target->IsScoutOnly())
+        if (const ADefectTimedSwitch* Switch = Cast<ADefectTimedSwitch>(Target))
+        {
+            TargetStatus = Switch->IsInterferenceActive()
+                ? TEXT("FIELD OFFLINE")
+                : TEXT("FIELD SWITCH  |  E DISRUPT");
+            TargetColor = Accent;
+        }
+        else if (Target->IsScoutOnly())
         {
             TargetStatus = Target->IsCaptured() ? TEXT("SERVICE PANEL ACTIVE") : TEXT("SERVICE PANEL  |  SCOUT REQUIRED");
             TargetColor = Accent;

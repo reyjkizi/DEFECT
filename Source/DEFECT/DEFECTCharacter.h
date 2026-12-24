@@ -11,6 +11,7 @@ class UInputComponent;
 class UDefectEnergyComponent;
 class ADefectTarget;
 class ADefectScout;
+class ADefectTimedSwitch;
 class USkeletalMeshComponent;
 class UCameraComponent;
 class UInputAction;
@@ -40,6 +41,8 @@ class ADEFECTCharacter : public ACharacter
     UPROPERTY()
     TObjectPtr<ADefectScout> ControlledScout;
 
+    TWeakObjectPtr<ADefectTimedSwitch> ActiveInterference;
+
     UFUNCTION()
     void OnScoutDestroyed(AActor* DestroyedActor);
 
@@ -68,6 +71,7 @@ public:
     bool StartScoutControl(ADefectScout* Scout);
     void ReturnFromScout();
     ADefectScout* GetControlledScout() const;
+    const ADefectTimedSwitch* GetActiveInterference() const;
     static bool TryCaptureAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor, UDefectEnergyComponent* Energy);
     static bool TryWeakenAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor);
 

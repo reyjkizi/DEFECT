@@ -19,10 +19,10 @@ public:
     FOnDefectCaptured OnCaptured;
 
     UFUNCTION(BlueprintCallable, Category = "Defect")
-    bool TryCapture();
+    virtual bool TryCapture();
 
     bool ApplyWeakening();
-    bool CanBeCaptured() const;
+    virtual bool CanBeCaptured() const;
     bool IsCaptured() const { return bIsCaptured; }
     bool RequiresWeakening() const { return bRequiresWeakening; }
     bool IsScoutOnly() const { return bScoutOnly; }

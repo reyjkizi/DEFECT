@@ -3,6 +3,7 @@
 #include "DEFECTCharacter.h"
 #include "DefectTarget.h"
 #include "DefectScout.h"
+#include "DefectTimedSwitch.h"
 #include "GameFramework/PlayerController.h"
 #include "DefectEnergyComponent.h"
 #include "Engine/World.h"
@@ -200,12 +201,17 @@ void ADEFECTCharacter::CaptureInput()
     }
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
-    if (ADefectScout* Scout = Cast<ADefectScout>(FindTargetAlongRay(GetWorld(), Start, End, this)))
+    ADefectTarget* Target = FindTargetAlongRay(GetWorld(), Start, End, this);
+    if (ADefectScout* Scout = Cast<ADefectScout>(Target))
     {
         StartScoutControl(Scout);
         return;
     }
-    TryCaptureAlongRay(GetWorld(), Start, End, this, ImplantEnergy);
+    if (TryCaptureAlongRay(GetWorld(), Start, End, this, ImplantEnergy))
+    {
+        if (ADefectTimedSwitch* Switch = Cast<ADefectTimedSwitch>(Target))
+            ActiveInterference = Switch;
+    }
 }
 
 void ADEFECTCharacter::WeakenInput()
@@ -258,4 +264,10 @@ void ADEFECTCharacter::ReturnFromScout()
 void ADEFECTCharacter::OnScoutDestroyed(AActor* DestroyedActor)
 {
     ReturnFromScout();
+}
+
+const ADefectTimedSwitch* ADEFECTCharacter::GetActiveInterference() const
+{
+    const ADefectTimedSwitch* Switch = ActiveInterference.Get();
+    return Switch && Switch->IsInterferenceActive() ? Switch : nullptr;
 }
