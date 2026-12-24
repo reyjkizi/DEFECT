@@ -44,13 +44,20 @@ void ADefectHUD::DrawHUD()
     const float CenterY = Canvas->ClipY * 0.5f;
     DrawRect(FLinearColor::Black, CenterX - 3, CenterY - 3, 6, 6);
     DrawRect(Accent, CenterX - 1, CenterY - 1, 2, 2);
-    if (Character->GetControlledScout())
+    if (const ADefectScout* Scout = Character->GetControlledScout())
     {
-        const FString RemoteStatus = TEXT("SCOUT CONTROL   |   WASD MOVE   |   Q RETURN");
+        const FString RemoteStatus = TEXT("SCOUT CONTROL   |   E INTERACT   |   Q RETURN");
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(RemoteStatus, TW, TH);
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.9f), CenterX - TW * 0.5f - 8, 30, TW + 16, TH + 12);
         DrawText(RemoteStatus, Accent, CenterX - TW * 0.5f, 36);
+        if (const ADefectTarget* Panel = Scout->GetAimedPanel())
+        {
+            const FString Prompt = Panel->IsCaptured() ? TEXT("SERVICE PANEL ACTIVE") : TEXT("SERVICE PANEL  |  E ACTIVATE");
+            GetTextSize(Prompt, TW, TH);
+            DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.9f), CenterX - TW * 0.5f - 8, CenterY + 22, TW + 16, TH + 12);
+            DrawText(Prompt, Accent, CenterX - TW * 0.5f, CenterY + 28);
+        }
         return;
     }
     const ADefectTarget* Target = Character->GetAimedTarget();
@@ -59,7 +66,12 @@ void ADefectHUD::DrawHUD()
         const bool bRobot = Target->IsA<ADefectRobot>();
         FString TargetStatus;
         FLinearColor TargetColor = FLinearColor::White;
-        if (Target->IsA<ADefectScout>())
+        if (Target->IsScoutOnly())
+        {
+            TargetStatus = Target->IsCaptured() ? TEXT("SERVICE PANEL ACTIVE") : TEXT("SERVICE PANEL  |  SCOUT REQUIRED");
+            TargetColor = Accent;
+        }
+        else if (Target->IsA<ADefectScout>())
         {
             TargetStatus = Target->IsCaptured() ? TEXT("SCOUT  |  E RECONNECT") : TEXT("SCOUT  |  E CONTROL");
             TargetColor = Accent;

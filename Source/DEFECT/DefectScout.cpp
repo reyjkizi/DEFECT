@@ -1,4 +1,5 @@
 #include "DefectScout.h"
+#include "Engine/World.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 
@@ -27,4 +28,21 @@ void ADefectScout::LookScout(float Yaw, float Pitch)
     AddActorWorldRotation(FRotator(0, Yaw, 0));
     const float NewPitch = FMath::Clamp(ScoutCamera->GetRelativeRotation().Pitch + Pitch, -65.0, 65.0);
     ScoutCamera->SetRelativeRotation(FRotator(NewPitch, 0, 0));
+}
+
+ADefectTarget* ADefectScout::GetAimedPanel() const
+{
+    if (!IsCaptured() || !GetWorld()) return nullptr;
+    const FVector Start = ScoutCamera->GetComponentLocation();
+    const FVector End = Start + ScoutCamera->GetForwardVector() * 220.0;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(DefectScoutPanel), false, this);
+    FHitResult Hit;
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params)) return nullptr;
+    ADefectTarget* Target = Cast<ADefectTarget>(Hit.GetActor());
+    return Target && Target->IsScoutOnly() ? Target : nullptr;
+}
+bool ADefectScout::TryActivatePanel()
+{
+    ADefectTarget* Panel = GetAimedPanel();
+    return Panel && Panel->CompleteCapture();
 }

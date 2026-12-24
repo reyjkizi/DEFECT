@@ -25,6 +25,7 @@ public:
     bool CanBeCaptured() const;
     bool IsCaptured() const { return bIsCaptured; }
     bool RequiresWeakening() const { return bRequiresWeakening; }
+    bool IsScoutOnly() const { return bScoutOnly; }
     int32 GetIntegrity() const { return Integrity; }
 
 protected:
@@ -32,6 +33,9 @@ protected:
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
     bool bRequiresWeakening = false;
+
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Defect")
+    bool bScoutOnly = false;
 
 private:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
@@ -44,6 +48,8 @@ private:
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
     int32 Integrity = 100;
 
+    friend class ADefectScout;
+    bool CompleteCapture();
     void UpdateVisuals();
 };
 

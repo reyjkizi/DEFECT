@@ -14,6 +14,11 @@ public:
     ADefectScout();
     void MoveScout(float Right, float Forward, float DeltaSeconds);
     void LookScout(float Yaw, float Pitch);
+    ADefectTarget* GetAimedPanel() const;
+
+    UFUNCTION(BlueprintCallable, Category="Defect")
+    bool TryActivatePanel();
+
     UCameraComponent* GetScoutCamera() const { return ScoutCamera; }
 
 private:

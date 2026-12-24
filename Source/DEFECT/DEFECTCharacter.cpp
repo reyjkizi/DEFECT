@@ -193,7 +193,11 @@ const ADefectTarget* ADEFECTCharacter::GetAimedTarget() const
 
 void ADEFECTCharacter::CaptureInput()
 {
-    if (GetControlledScout()) return;
+    if (ADefectScout* Scout = GetControlledScout())
+    {
+        Scout->TryActivatePanel();
+        return;
+    }
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
     if (ADefectScout* Scout = Cast<ADefectScout>(FindTargetAlongRay(GetWorld(), Start, End, this)))

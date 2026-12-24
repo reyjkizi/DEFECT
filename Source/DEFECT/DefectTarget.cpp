@@ -34,10 +34,12 @@ void ADefectTarget::BeginPlay()
 
 bool ADefectTarget::TryCapture()
 {
-    if (!CanBeCaptured())
-    {
-        return false;
-    }
+    return CanBeCaptured() && CompleteCapture();
+}
+
+bool ADefectTarget::CompleteCapture()
+{
+    if (bIsCaptured) return false;
 
     bIsCaptured = true;
     UpdateVisuals();
@@ -52,6 +54,7 @@ void ADefectTarget::UpdateVisuals()
     {
         FLinearColor Color(0.85f, 0.04f, 0.03f);
         if (bIsCaptured) Color = FLinearColor(0.04f, 0.65f, 0.12f);
+        else if (bScoutOnly) Color = FLinearColor(0.04f, 0.35f, 0.85f);
         else if (bRequiresWeakening)
         {
             Color = CanBeCaptured() ? FLinearColor(1.0f, 0.35f, 0.02f) : FLinearColor(0.45f, 0.06f, 0.7f);
@@ -63,7 +66,7 @@ void ADefectTarget::UpdateVisuals()
 
 bool ADefectTarget::ApplyWeakening()
 {
-    if (bIsCaptured || !bRequiresWeakening || CanBeCaptured())
+    if (bIsCaptured || bScoutOnly || !bRequiresWeakening || CanBeCaptured())
     {
         return false;
     }
@@ -75,5 +78,5 @@ bool ADefectTarget::ApplyWeakening()
 
 bool ADefectTarget::CanBeCaptured() const
 {
-    return !bIsCaptured && (!bRequiresWeakening || Integrity <= 40);
+    return !bIsCaptured && !bScoutOnly && (!bRequiresWeakening || Integrity <= 40);
 }
