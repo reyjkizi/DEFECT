@@ -3,6 +3,7 @@
 #include "DefectEnergyComponent.h"
 #include "DefectTarget.h"
 #include "DefectRobot.h"
+#include "DefectScout.h"
 #include "Engine/Canvas.h"
 
 void ADefectHUD::DrawHUD()
@@ -43,13 +44,27 @@ void ADefectHUD::DrawHUD()
     const float CenterY = Canvas->ClipY * 0.5f;
     DrawRect(FLinearColor::Black, CenterX - 3, CenterY - 3, 6, 6);
     DrawRect(Accent, CenterX - 1, CenterY - 1, 2, 2);
+    if (Character->GetControlledScout())
+    {
+        const FString RemoteStatus = TEXT("SCOUT CONTROL   |   WASD MOVE   |   Q RETURN");
+        float TW = 0.0f, TH = 0.0f;
+        GetTextSize(RemoteStatus, TW, TH);
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.9f), CenterX - TW * 0.5f - 8, 30, TW + 16, TH + 12);
+        DrawText(RemoteStatus, Accent, CenterX - TW * 0.5f, 36);
+        return;
+    }
     const ADefectTarget* Target = Character->GetAimedTarget();
     if (Target)
     {
         const bool bRobot = Target->IsA<ADefectRobot>();
         FString TargetStatus;
         FLinearColor TargetColor = FLinearColor::White;
-        if (Target->IsCaptured())
+        if (Target->IsA<ADefectScout>())
+        {
+            TargetStatus = Target->IsCaptured() ? TEXT("SCOUT  |  E RECONNECT") : TEXT("SCOUT  |  E CONTROL");
+            TargetColor = Accent;
+        }
+        else if (Target->IsCaptured())
         {
             TargetStatus = bRobot ? TEXT("ALLY  |  FOLLOWING") : TEXT("CAPTURED");
             TargetColor = FLinearColor(0.15f, 0.9f, 0.3f);

@@ -10,6 +10,7 @@
 class UInputComponent;
 class UDefectEnergyComponent;
 class ADefectTarget;
+class ADefectScout;
 class USkeletalMeshComponent;
 class UCameraComponent;
 class UInputAction;
@@ -36,6 +37,12 @@ class ADEFECTCharacter : public ACharacter
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UDefectEnergyComponent> ImplantEnergy;
 
+    UPROPERTY()
+    TObjectPtr<ADefectScout> ControlledScout;
+
+    UFUNCTION()
+    void OnScoutDestroyed(AActor* DestroyedActor);
+
 protected:
 
 	/** Jump Input Action */
@@ -58,6 +65,9 @@ public:
 	ADEFECTCharacter();
     UDefectEnergyComponent* GetImplantEnergy() const { return ImplantEnergy; }
     const ADefectTarget* GetAimedTarget() const;
+    bool StartScoutControl(ADefectScout* Scout);
+    void ReturnFromScout();
+    ADefectScout* GetControlledScout() const;
     static bool TryCaptureAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor, UDefectEnergyComponent* Energy);
     static bool TryWeakenAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor);
 

@@ -2,6 +2,8 @@
 
 #include "DEFECTCharacter.h"
 #include "DefectTarget.h"
+#include "DefectScout.h"
+#include "GameFramework/PlayerController.h"
 #include "DefectEnergyComponent.h"
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
@@ -55,6 +57,7 @@ void ADEFECTCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 {	
 	// shortcut: fixed E key for the prototype; migrate to an Enhanced Input action before configurable controls.
     PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ADEFECTCharacter::CaptureInput);
+    PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ADEFECTCharacter::ReturnFromScout);
     // Prototype pulse, not a weapon system.
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ADEFECTCharacter::WeakenInput);
 
@@ -101,6 +104,11 @@ void ADEFECTCharacter::LookInput(const FInputActionValue& Value)
 
 void ADEFECTCharacter::DoAim(float Yaw, float Pitch)
 {
+    if (ADefectScout* Scout = GetControlledScout())
+    {
+        Scout->LookScout(Yaw, Pitch);
+        return;
+    }
 	if (GetController())
 	{
 		// pass the rotation inputs
@@ -111,6 +119,11 @@ void ADEFECTCharacter::DoAim(float Yaw, float Pitch)
 
 void ADEFECTCharacter::DoMove(float Right, float Forward)
 {
+    if (ADefectScout* Scout = GetControlledScout())
+    {
+        Scout->MoveScout(Right, Forward, GetWorld()->GetDeltaSeconds());
+        return;
+    }
 	if (GetController())
 	{
 		// pass the move inputs
@@ -121,6 +134,7 @@ void ADEFECTCharacter::DoMove(float Right, float Forward)
 
 void ADEFECTCharacter::DoJumpStart()
 {
+    if (GetControlledScout()) return;
 	// pass Jump to the character
 	Jump();
 }
@@ -171,6 +185,7 @@ bool ADEFECTCharacter::TryWeakenAlongRay(UWorld* World, const FVector& Start, co
 
 const ADefectTarget* ADEFECTCharacter::GetAimedTarget() const
 {
+    if (GetControlledScout()) return nullptr;
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
     return FindTargetAlongRay(GetWorld(), Start, End, this);
@@ -178,14 +193,65 @@ const ADefectTarget* ADEFECTCharacter::GetAimedTarget() const
 
 void ADEFECTCharacter::CaptureInput()
 {
+    if (GetControlledScout()) return;
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
+    if (ADefectScout* Scout = Cast<ADefectScout>(FindTargetAlongRay(GetWorld(), Start, End, this)))
+    {
+        StartScoutControl(Scout);
+        return;
+    }
     TryCaptureAlongRay(GetWorld(), Start, End, this, ImplantEnergy);
 }
 
 void ADEFECTCharacter::WeakenInput()
 {
+    if (GetControlledScout()) return;
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
     TryWeakenAlongRay(GetWorld(), Start, End, this);
+}
+
+bool ADEFECTCharacter::StartScoutControl(ADefectScout* Scout)
+{
+    APlayerController* Player = Cast<APlayerController>(GetController());
+    if (!Player || !Player->PlayerCameraManager || !IsValid(Scout) || GetControlledScout()) return false;
+    if (!Scout->IsCaptured() && !ImplantEnergy->TryCapture(Scout)) return false;
+
+    ControlledScout = Scout;
+    Scout->OnDestroyed.AddDynamic(this, &ADEFECTCharacter::OnScoutDestroyed);
+    GetCharacterMovement()->StopMovementImmediately();
+    StopJumping();
+    FirstPersonMesh->SetVisibility(false, true);
+    GetMesh()->SetOwnerNoSee(false);
+    Player->SetViewTarget(Scout);
+    UE_LOG(LogDEFECT, Display, TEXT("Scout connection started: %s"), *GetNameSafe(Scout));
+    return true;
+}
+
+ADefectScout* ADEFECTCharacter::GetControlledScout() const
+{
+    return IsValid(ControlledScout) ? ControlledScout.Get() : nullptr;
+}
+
+void ADEFECTCharacter::ReturnFromScout()
+{
+    if (!ControlledScout) return;
+    if (IsValid(ControlledScout))
+    {
+        ControlledScout->OnDestroyed.RemoveDynamic(this, &ADEFECTCharacter::OnScoutDestroyed);
+    }
+    ControlledScout = nullptr;
+    FirstPersonMesh->SetVisibility(true, true);
+    GetMesh()->SetOwnerNoSee(true);
+    if (APlayerController* Player = Cast<APlayerController>(GetController()))
+    {
+        Player->SetViewTarget(this);
+    }
+    UE_LOG(LogDEFECT, Display, TEXT("Scout connection ended"));
+}
+
+void ADEFECTCharacter::OnScoutDestroyed(AActor* DestroyedActor)
+{
+    ReturnFromScout();
 }
