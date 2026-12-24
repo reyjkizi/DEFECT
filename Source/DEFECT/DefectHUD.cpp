@@ -1,0 +1,79 @@
+#include "DefectHUD.h"
+#include "DEFECTCharacter.h"
+#include "DefectEnergyComponent.h"
+#include "DefectTarget.h"
+#include "DefectRobot.h"
+#include "Engine/Canvas.h"
+
+void ADefectHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    const ADEFECTCharacter* Character = Cast<ADEFECTCharacter>(GetOwningPawn());
+    if (!Canvas || !Character || !Character->GetImplantEnergy())
+    {
+        return;
+    }
+
+    const UDefectEnergyComponent* Energy = Character->GetImplantEnergy();
+    const float Ratio = FMath::Clamp(Energy->GetEnergy() / Energy->GetMaxEnergy(), 0.0f, 1.0f);
+    const FLinearColor Accent = Energy->CanCapture() ? FLinearColor(0.15f, 0.95f, 0.80f) : FLinearColor(1.0f, 0.63f, 0.18f);
+    constexpr float X = 24.0f;
+    const float Y = Canvas->ClipY - 118.0f;
+    constexpr float Width = 240.0f;
+    DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), X - 8, Y - 8, Width + 16, 102);
+    DrawText(FString::Printf(TEXT("IMPLANT ENERGY   %.0f / %.0f"), Energy->GetEnergy(), Energy->GetMaxEnergy()), FLinearColor::White, X, Y);
+    DrawRect(FLinearColor(0.10f, 0.15f, 0.18f), X, Y + 24, Width, 10);
+    DrawRect(Accent, X, Y + 24, Width * Ratio, 10);
+
+    FString Status = TEXT("IMPLANT READY");
+    if (Energy->GetCooldownRemaining() > 0.0f)
+    {
+        Status = FString::Printf(TEXT("RECHARGING  %.1f s"), Energy->GetCooldownRemaining());
+    }
+    else if (!Energy->CanCapture())
+    {
+        Status = TEXT("NOT ENOUGH ENERGY");
+    }
+    DrawText(Status, Accent, X, Y + 40);
+    const int32 AllyCount = Energy->GetAllyCount();
+    const bool bAlliesFull = AllyCount >= Energy->GetMaxAllies();
+    DrawText(FString::Printf(TEXT("ALLIES  %d / %d"), AllyCount, Energy->GetMaxAllies()),
+        bAlliesFull ? FLinearColor(1.0f, 0.63f, 0.18f) : FLinearColor::White, X, Y + 60);
+    const float CenterX = Canvas->ClipX * 0.5f;
+    const float CenterY = Canvas->ClipY * 0.5f;
+    DrawRect(FLinearColor::Black, CenterX - 3, CenterY - 3, 6, 6);
+    DrawRect(Accent, CenterX - 1, CenterY - 1, 2, 2);
+    const ADefectTarget* Target = Character->GetAimedTarget();
+    if (Target)
+    {
+        const bool bRobot = Target->IsA<ADefectRobot>();
+        FString TargetStatus;
+        FLinearColor TargetColor = FLinearColor::White;
+        if (Target->IsCaptured())
+        {
+            TargetStatus = bRobot ? TEXT("ALLY  |  FOLLOWING") : TEXT("CAPTURED");
+            TargetColor = FLinearColor(0.15f, 0.9f, 0.3f);
+        }
+        else if (!Target->CanBeCaptured())
+        {
+            TargetStatus = FString::Printf(TEXT("%s  %d%%  |  LMB WEAKEN"), bRobot ? TEXT("ROBOT") : TEXT("PROTECTED"), Target->GetIntegrity());
+            TargetColor = FLinearColor(0.85f, 0.55f, 1.0f);
+        }
+        else if (bRobot && bAlliesFull)
+        {
+            TargetStatus = TEXT("ALLY LIMIT REACHED");
+            TargetColor = FLinearColor(1.0f, 0.63f, 0.18f);
+        }
+        else
+        {
+            TargetStatus = Target->RequiresWeakening() ? TEXT("WEAKENED  |  E CAPTURE") : TEXT("UNPROTECTED  |  E CAPTURE");
+            TargetColor = Accent;
+        }
+        float TextWidth = 0.0f, TextHeight = 0.0f;
+        GetTextSize(TargetStatus, TextWidth, TextHeight);
+        const float TextX = CenterX - TextWidth * 0.5f;
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.9f), TextX - 8, CenterY + 22, TextWidth + 16, TextHeight + 12);
+        DrawText(TargetStatus, TargetColor, TextX, CenterY + 28);
+    }
+}
+

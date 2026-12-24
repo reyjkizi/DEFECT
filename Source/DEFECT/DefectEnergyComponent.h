@@ -1,0 +1,42 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DefectEnergyComponent.generated.h"
+
+class ADefectTarget;
+class ADefectRobot;
+
+UCLASS(ClassGroup=(Defect), meta=(BlueprintSpawnableComponent))
+class DEFECT_API UDefectEnergyComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UDefectEnergyComponent();
+    bool CanCapture() const;
+    int32 GetAllyCount() const;
+    int32 GetMaxAllies() const { return MaxAllies; }
+    bool TryCapture(ADefectTarget* Target);
+    void AdvanceTime(float DeltaSeconds);
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+    float GetEnergy() const { return CurrentEnergy; }
+    float GetMaxEnergy() const { return MaxEnergy; }
+    float GetCooldownRemaining() const { return CooldownRemaining; }
+
+private:
+    static constexpr int32 MaxAllies = 2;
+    static constexpr float MaxEnergy = 100.0f;
+    static constexpr float CaptureCost = 40.0f;
+    static constexpr float CooldownDuration = 2.0f;
+    static constexpr float RegenDelay = 3.0f;
+    static constexpr float RegenRate = 10.0f;
+
+    TArray<TWeakObjectPtr<ADefectRobot>> CapturedAllies;
+
+    float CurrentEnergy = MaxEnergy;
+    float CooldownRemaining = 0.0f;
+    float RegenDelayRemaining = 0.0f;
+};
+

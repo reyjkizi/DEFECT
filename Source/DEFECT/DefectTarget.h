@@ -1,0 +1,49 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DefectTarget.generated.h"
+
+class UStaticMeshComponent;
+
+DECLARE_MULTICAST_DELEGATE(FOnDefectCaptured);
+
+UCLASS()
+class DEFECT_API ADefectTarget : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ADefectTarget();
+
+    FOnDefectCaptured OnCaptured;
+
+    UFUNCTION(BlueprintCallable, Category = "Defect")
+    bool TryCapture();
+
+    bool ApplyWeakening();
+    bool CanBeCaptured() const;
+    bool IsCaptured() const { return bIsCaptured; }
+    bool RequiresWeakening() const { return bRequiresWeakening; }
+    int32 GetIntegrity() const { return Integrity; }
+
+protected:
+    virtual void BeginPlay() override;
+
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
+    bool bRequiresWeakening = false;
+
+private:
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UStaticMeshComponent> TargetMesh;
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
+    bool bIsCaptured = false;
+
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
+    int32 Integrity = 100;
+
+    void UpdateVisuals();
+};
+

@@ -1,0 +1,18 @@
+# Unreal Engine generated files
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+*.sln
+*.suo
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+# OS/editor files
+Thumbs.db
+.DS_Store
+
+# Local recovery notes (full workstation paths; backed up separately)
+/docs/checkpoints/
