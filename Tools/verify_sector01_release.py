@@ -103,7 +103,15 @@ def tick(dt):
             place(pawn,3650,700,105)
             check(field.try_capture(),"field")
             pawn.set_actor_location(unreal.Vector(4380,700,105),True,False)
-            check(pawn.get_actor_location().x>4375,"evacuation passage")
+            check(pawn.get_actor_location().x>4375,"field passage")
+            check(not mission.is_complete(),"old exit must not complete")
+            for i in range(4):check(targets["CheckpointGuard"].apply_weakening(),"neutralize final guard")
+            check(targets["CheckpointTerminal"].try_capture(),"checkpoint accessible without ally")
+            state=8;start=time.monotonic()
+        elif state==8 and doors["CheckpointGate"].get_editor_property("open"):
+            place(pawn,5700,700,105)
+            pawn.set_actor_location(unreal.Vector(6100,700,105),True,False)
+            check(pawn.get_actor_location().x>6095,"evacuation passage")
             state=7;start=time.monotonic()
         elif state==7 and time.monotonic()-start>.75:
             check(mission.is_complete() and mission.get_completed_count()==4,"victory without allies must work")

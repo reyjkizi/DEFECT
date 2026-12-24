@@ -98,6 +98,8 @@ FString ADefectLabObjective::GetObjectiveText() const
     {
         return TEXT("Control the scout and activate the service panel");
     }
+    if (IsValid(FinalGate) && !FinalGate->IsUnlocked())
+        return TEXT("Cross the field and open transfer checkpoint (E / F)");
     return TEXT("Disrupt the field and reach the EXIT");
 }
 
@@ -107,6 +109,7 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
     const ADEFECTCharacter* Character = GetPlayerCharacter();
     if (!bComplete && Character && !Character->IsDefeated() && !Character->GetControlledScout()
         && GetCompletedCount() == 3
+        && (!IsValid(FinalGate) || FinalGate->IsUnlocked())
         && ExitZone->Bounds.GetBox().IsInsideOrOn(Character->GetActorLocation()))
     {
         CompletionSeconds = GetElapsedSeconds();

@@ -68,8 +68,13 @@ def tick(dt):
             if energy.try_capture(targets["SectorFieldSwitch"]):
                 # Existing sector route tests verify collision and normal input; here isolate travel behavior.
                 pawn.set_actor_location(unreal.Vector(4380,700,105),False,True)
-                check(health.apply_damage(25),"damage before travel")
-                state=4
+                state=13
+        elif state==13 and energy.try_capture(targets["CheckpointTerminal"]):
+            state=14
+        elif state==14 and doors["CheckpointGate"].get_editor_property("open"):
+            pawn.set_actor_location(unreal.Vector(6100,700,105),False,True)
+            check(health.apply_damage(25),"damage before travel")
+            state=4
         elif state==4 and mission.is_complete():
             check(pc.can_continue_trial(),"exit did not enable transition")
             old_energy=energy.get_energy();old_health=health.get_health();old_time=mission.get_elapsed_seconds()

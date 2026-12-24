@@ -11,10 +11,13 @@ views=[
     ((-810,0,105),(720,100,175),"security"),
     ((1025,-50,105),(1590,-400,160),"maintenance"),
     ((3380,700,105),(3850,700,155),"power"),
+    ((-500,-760,105),(-500,-1050,120),"supply"),
+    ((4580,700,105),(5500,700,175),"checkpoint"),
+    ((5350,700,105),(5800,700,175),"transfer_gate"),
 ]
 index=0
 phase=0
-deadline=time.monotonic()+30
+deadline=time.monotonic()+50
 def stop():
     global phase
     levels.editor_request_end_play();phase=3

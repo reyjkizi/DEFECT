@@ -48,6 +48,9 @@ private:
     TObjectPtr<ADefectPowerGrid> PowerGrid;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
+    TObjectPtr<ADefectDoor> FinalGate;
+
+    UPROPERTY(EditInstanceOnly, Category="Mission")
     FString MissionName = TEXT("LAB TRIAL");
 
     UPROPERTY(VisibleInstanceOnly, Category="Mission")

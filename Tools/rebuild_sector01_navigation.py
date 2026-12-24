@@ -22,15 +22,20 @@ def tick(dt):
     maintenance=path((1050,0,40),(1950,0,40))
     bend=path((2220,0,40),(3650,700,40))
     closed=not path((820,0,40),(1050,0,40))
-    if security and maintenance and bend and closed:
+    has_checkpoint="CheckpointGate" in labels
+    supply=not has_checkpoint or path((-500,-350,40),(-500,-1050,40))
+    checkpoint=not has_checkpoint or path((4400,700,40),(5530,430,40))
+    exit_clear=not has_checkpoint or path((5910,700,40),(6100,700,40))
+    checkpoint_closed=not has_checkpoint or not path((5700,700,40),(6100,700,40))
+    if security and maintenance and bend and closed and supply and checkpoint and exit_clear and checkpoint_closed:
         unreal.unregister_slate_post_tick_callback(handle)
         if levels.save_current_level():
-            unreal.log("DEFECT_SECTOR_CREATED: security/relay, maintenance, bend routes validated; closed gate blocks nav")
+            unreal.log("DEFECT_SECTOR_CREATED: security/relay, maintenance, bend, supply and checkpoint routes verified; both closed gates block nav")
         else:unreal.log_error("DEFECT_SECTOR_FAILED: save failed")
         unreal.EditorPythonScripting.set_keep_python_script_alive(False)
     elif time.monotonic()>=deadline:
         unreal.unregister_slate_post_tick_callback(handle)
-        unreal.log_error(f"DEFECT_SECTOR_FAILED: routes security={security} maintenance={maintenance} bend={bend} closed={closed}")
+        unreal.log_error(f"DEFECT_SECTOR_FAILED: routes security={security} maintenance={maintenance} bend={bend} closed={closed} supply={supply} checkpoint={checkpoint} exit={exit_clear} checkpoint_closed={checkpoint_closed}")
         unreal.log("DEFECT_SECTOR_NAV data "+str([a.get_name() for a in actors.get_all_level_actors() if "RecastNavMesh" in a.get_class().get_name()]))
         unreal.EditorPythonScripting.set_keep_python_script_alive(False)
 handle=unreal.register_slate_post_tick_callback(tick)

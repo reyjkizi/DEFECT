@@ -14,10 +14,11 @@ target_cls=unreal.load_class(None,"/Script/DEFECT.DefectTarget")
 door_cls=unreal.load_class(None,"/Script/DEFECT.DefectDoor")
 relay_cls=unreal.load_class(None,"/Script/DEFECT.DefectAllyRelay")
 mission_cls=unreal.load_class(None,"/Script/DEFECT.DefectLabObjective")
+cell_cls=unreal.load_class(None,"/Script/DEFECT.DefectEnergyCell")
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)
 levels.editor_request_begin_play()
 state=0
-deadline=time.monotonic()+90
+deadline=time.monotonic()+125
 last="waiting for PIE"
 def check(ok,message):
     if not ok:raise RuntimeError(message)
@@ -38,7 +39,7 @@ def aim_at(pawn,pc,target,offset=0):
     p=target.get_actor_location()
     pc.set_control_rotation(unreal.MathLibrary.find_look_at_rotation(cam.get_world_location(),unreal.Vector(p.x,p.y,p.z+offset)))
 def tick(dt):
-    global state,start,pawn,pc,targets,doors,relay,mission,energy,robot,scout,terminal,field,service_panel,last,last_report
+    global state,start,pawn,pc,targets,doors,relay,mission,energy,robot,scout,terminal,field,service_panel,last,last_report,cell,checkpoint_relay,checkpoint_robot,checkpoint_terminal
     try:
         if state==99:
             if not levels.is_in_play_in_editor():
@@ -56,7 +57,13 @@ def tick(dt):
             check(not route(world,(820,0,40),(1050,0,40)),"closed first gate navmesh bypass")
             targets={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,target_cls)}
             doors={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
-            relay=unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls)[0]
+            relays={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls)}
+            check("CheckpointGate" in doors and "CheckpointRelay" in relays and "CheckpointGuard" in targets,"DEFECT_EXPANSION_RED: checkpoint missing")
+            relay=relays["SectorRelay"];checkpoint_relay=relays["CheckpointRelay"]
+            checkpoint_robot=targets["CheckpointRecruit"];checkpoint_terminal=targets["CheckpointTerminal"]
+            cell=next((a for a in unreal.GameplayStatics.get_all_actors_of_class(world,cell_cls) if a.get_actor_label()=="SupplyCell"),None)
+            check(cell is not None and not cell.is_collected(),"optional cell missing")
+            check(targets["CheckpointGuard"].is_hostile(),"checkpoint guard not hostile")
             mission=unreal.GameplayStatics.get_all_actors_of_class(world,mission_cls)[0]
             energy=pawn.get_editor_property("implant_energy")
             robot=targets["SectorRecruit"];scout=targets["SectorScout"];terminal=targets["SectorTerminal"]
@@ -66,7 +73,15 @@ def tick(dt):
             unreal.SystemLibrary.execute_console_command(world,"Shot")
             sweep(pawn,-400,0)
             check(robot.apply_weakening() and robot.apply_weakening() and energy.try_capture(robot),"could not recruit")
-            sweep(pawn,-400,-300);sweep(pawn,550,-300)
+            if MODE=="relay":
+                sweep(pawn,-500,-350);sweep(pawn,-500,-1050)
+                state=20;start=time.monotonic()
+            else:
+                sweep(pawn,-400,-300);sweep(pawn,550,-300)
+                state=1;start=time.monotonic()
+        elif state==20 and time.monotonic()-start>.5:
+            check(cell.is_collected() and energy.get_energy()>95,"optional energy cell did not restore")
+            sweep(pawn,-500,-350);sweep(pawn,-400,-300);sweep(pawn,550,-300)
             state=1;start=time.monotonic()
         elif state==1 and time.monotonic()-start>.55:
             if MODE=="relay":
@@ -129,14 +144,49 @@ def tick(dt):
         elif state==7:
             if energy.try_capture(field):
                 sweep(pawn,4380,700)
-                state=8;start=time.monotonic()
+                state=21;start=time.monotonic()
             elif time.monotonic()-start>12:raise RuntimeError("field energy did not recover")
+        elif state==21 and time.monotonic()-start>.3:
+            check(not mission.is_complete(),"old exit still completes mission")
+            guard=targets["CheckpointGuard"]
+            for i in range(4):check(guard.apply_weakening(),"checkpoint guard not neutralized")
+            sweep(pawn,4600,700);sweep(pawn,4600,420);sweep(pawn,5350,420);sweep(pawn,5350,700)
+            pawn.set_actor_location(unreal.Vector(6100,700,105),True,False)
+            check(pawn.get_actor_location().x<5800,"checkpoint door not blocking")
+            pawn.set_actor_location(unreal.Vector(6100,700,105),False,True)
+            state=25;start=time.monotonic()
+        elif state==25 and time.monotonic()-start>.35:
+            check(not mission.is_complete(),"closed final gate allowed completion")
+            pawn.set_actor_location(unreal.Vector(5350,700,105),False,True)
+            state=22;start=time.monotonic()
+        elif state==22:
+            if MODE=="relay":
+                if energy.try_capture(checkpoint_terminal):
+                    state=24;start=time.monotonic()
+            elif energy.get_energy()>=40:
+                check(checkpoint_robot.apply_weakening() and checkpoint_robot.apply_weakening(),"new recruit weakening")
+                if energy.try_capture(checkpoint_robot):
+                    aim_at(pawn,pc,checkpoint_relay,5)
+                    state=23;start=time.monotonic()
+        elif state==23 and time.monotonic()-start>.35:
+            check(pawn.get_aimed_relay()==checkpoint_relay,"checkpoint relay not aimed")
+            before=energy.get_energy()
+            pawn.command_ally()
+            check(checkpoint_relay.has_assignment() and energy.get_energy()==before,"checkpoint ally assignment")
+            state=24;start=time.monotonic()
+        elif state==24:
+            if doors["CheckpointGate"].get_editor_property("open"):
+                check(checkpoint_terminal.get_editor_property("is_captured")==(MODE=="relay"),"checkpoint choice not respected")
+                sweep(pawn,5700,700);sweep(pawn,6100,700)
+                state=8;start=time.monotonic()
+            elif time.monotonic()-start>18:raise RuntimeError("checkpoint gate did not open")
         elif state==8 and time.monotonic()-start>.65:
             check(mission.is_complete() and mission.get_completed_count()==4 and not pawn.is_defeated(),"evacuation not complete")
+            check(cell.is_collected()==(MODE=="relay"),"optional cell required or not collected")
             check(terminal.get_editor_property("is_captured")==(MODE=="terminal"),"wrong choice recorded")
             unreal.SystemLibrary.execute_console_command(world,"Shot")
             state=9;start=time.monotonic()
         elif state==9 and time.monotonic()-start>.5:
-            finish(True,"both doors, low channel, corner, timed field, full mission and paid captures verified")
+            finish(True,"original routes, optional cell, new checkpoint alternatives, full mission")
     except Exception as exc:finish(False,repr(exc))
 handle=unreal.register_slate_post_tick_callback(tick)
