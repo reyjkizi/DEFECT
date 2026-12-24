@@ -24,6 +24,23 @@ void ADefectHUD::DrawHUD()
         return;
     }
 
+    if (UGameplayStatics::IsGamePaused(this))
+    {
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.85f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+        auto Centered = [this](const FString& Label, float Y, float Scale)
+        {
+            float TW = 0.0f, TH = 0.0f;
+            GetTextSize(Label, TW, TH, nullptr, Scale);
+            DrawText(Label, FLinearColor::White, (Canvas->ClipX - TW)*0.5f, Y, nullptr, Scale);
+        };
+        const float Middle = Canvas->ClipY * 0.5f;
+        Centered(TEXT("PAUSED"), Middle - 92, 2.0f);
+        Centered(TEXT("ESC / P   RESUME     |     R   RESTART     |     X   EXIT"), Middle - 26, 1.0f);
+        Centered(TEXT("WASD MOVE  |  MOUSE LOOK  |  SPACE JUMP"), Middle + 24, 1.0f);
+        Centered(TEXT("LMB WEAKEN  |  E CAPTURE / INTERACT  |  Q RETURN"), Middle + 48, 1.0f);
+        return;
+    }
+
     const UDefectEnergyComponent* Energy = Character->GetImplantEnergy();
     const float Ratio = FMath::Clamp(Energy->GetEnergy() / Energy->GetMaxEnergy(), 0.0f, 1.0f);
     const FLinearColor Accent = Energy->CanCapture() ? FLinearColor(0.15f, 0.95f, 0.80f) : FLinearColor(1.0f, 0.63f, 0.18f);
@@ -60,7 +77,8 @@ void ADefectHUD::DrawHUD()
     if (const ADefectLabObjective* Objective = Mission.Get())
     {
         const bool bDone = Objective->IsComplete();
-        const FString Header = FString::Printf(TEXT("LAB TRIAL   %d / 4"), Objective->GetCompletedCount());
+        const int32 Seconds = FMath::FloorToInt(Objective->GetElapsedSeconds());
+        const FString Header = FString::Printf(TEXT("LAB TRIAL   %d / 4   %02d:%02d"), Objective->GetCompletedCount(), Seconds / 60, Seconds % 60);
         const FString Hint = Objective->GetObjectiveText();
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Hint, TW, TH);
@@ -74,8 +92,13 @@ void ADefectHUD::DrawHUD()
             const float BannerY = Canvas->ClipY * 0.25f;
             DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.94f), BannerX - 20, BannerY - 12, TW + 40, TH + 24);
             DrawText(Hint, FLinearColor(0.15f, 0.95f, 0.45f), BannerX, BannerY, nullptr, 2.0f);
+            const FString Actions = TEXT("R  RESTART   |   X  EXIT");
+            GetTextSize(Actions, TW, TH);
+            DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.94f), (Canvas->ClipX - TW)*0.5f - 12, BannerY + 42, TW + 24, TH + 14);
+            DrawText(Actions, FLinearColor::White, (Canvas->ClipX - TW)*0.5f, BannerY + 49);
         }
     }
+    DrawText(TEXT("ESC / P   PAUSE"), FLinearColor::White, X, 24);
     const float CenterX = Canvas->ClipX * 0.5f;
     const float CenterY = Canvas->ClipY * 0.5f;
     DrawRect(FLinearColor::Black, CenterX - 3, CenterY - 3, 6, 6);

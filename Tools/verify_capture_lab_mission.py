@@ -23,7 +23,7 @@ def finish(ok, message):
     levels.editor_request_end_play()
     state = 99
 def tick(dt):
-    global state, deadline, mission, pawn, targets, scout, energy
+    global state, deadline, mission, pawn, targets, scout, energy, completion_time
     try:
         if state == 99:
             if not levels.is_in_play_in_editor():
@@ -89,12 +89,15 @@ def tick(dt):
         elif time.monotonic() >= deadline and state == 4:
             check(mission.is_complete() and mission.get_completed_count() == 4, "mission did not finish")
             check(mission.get_objective_text() == "TRIAL COMPLETE", "completion hint")
+            completion_time = mission.get_elapsed_seconds()
+            check(unreal.GameplayStatics.get_player_controller(world, 0).can_leave_trial(), "completion permits restart and exit")
             unreal.SystemLibrary.execute_console_command(world, "Shot")
             pawn.set_actor_location(unreal.Vector(1410,0,105),False,True)
             state = 5
             deadline = time.monotonic()+1
         elif time.monotonic() >= deadline and state == 5:
             check(mission.is_complete() and mission.get_completed_count() == 4, "completion must persist")
+            check(abs(mission.get_elapsed_seconds()-completion_time)<0.1, "completion time must stay fixed")
             finish(True,"all objectives, early exit rejection, scout rejection, actual field crossing, persistent completion")
     except Exception as exc:
         finish(False,repr(exc))

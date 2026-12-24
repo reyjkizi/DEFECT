@@ -9,6 +9,11 @@
 #include "Blueprint/UserWidget.h"
 #include "DEFECT.h"
 #include "Widgets/Input/SVirtualJoystick.h"
+#include "DefectLabObjective.h"
+#include "Components/InputComponent.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 ADEFECTPlayerController::ADEFECTPlayerController()
 {
@@ -44,6 +49,10 @@ void ADEFECTPlayerController::BeginPlay()
 void ADEFECTPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
+    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ADEFECTPlayerController::RestartTrial).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::X, IE_Pressed, this, &ADEFECTPlayerController::ExitTrial).bExecuteWhenPaused = true;
 
 	// only add IMCs for local player controllers
 	if (IsLocalPlayerController())
@@ -73,4 +82,33 @@ bool ADEFECTPlayerController::ShouldUseTouchControls() const
 {
 	// are we on a mobile platform? Should we force touch?
 	return SVirtualJoystick::ShouldDisplayTouchInterface() || bForceTouchControls;
+}
+
+bool ADEFECTPlayerController::CanLeaveTrial() const
+{
+    if (UGameplayStatics::IsGamePaused(this))
+    {
+        return true;
+    }
+    const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
+        UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
+    return Mission && Mission->IsComplete();
+}
+
+void ADEFECTPlayerController::ToggleTrialPause()
+{
+    SetPause(!UGameplayStatics::IsGamePaused(this));
+}
+
+void ADEFECTPlayerController::RestartTrial()
+{
+    if (!CanLeaveTrial()) return;
+    SetPause(false);
+    UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+}
+
+void ADEFECTPlayerController::ExitTrial()
+{
+    if (!CanLeaveTrial()) return;
+    UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
 }

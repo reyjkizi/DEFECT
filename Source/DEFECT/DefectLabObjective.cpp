@@ -4,6 +4,7 @@
 #include "DefectTarget.h"
 #include "Components/BoxComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 
 ADefectLabObjective::ADefectLabObjective()
 {
@@ -18,6 +19,17 @@ ADefectLabObjective::ADefectLabObjective()
     ExitZone->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
     ExitZone->SetGenerateOverlapEvents(true);
     ExitZone->SetCanEverAffectNavigation(false);
+}
+
+void ADefectLabObjective::BeginPlay()
+{
+    Super::BeginPlay();
+    TrialStartSeconds = GetWorld()->GetTimeSeconds();
+}
+
+float ADefectLabObjective::GetElapsedSeconds() const
+{
+    return bComplete ? CompletionSeconds : FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - TrialStartSeconds);
 }
 
 ADEFECTCharacter* ADefectLabObjective::GetPlayerCharacter() const
@@ -72,6 +84,7 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
         && GetCompletedCount() == 3
         && ExitZone->Bounds.GetBox().IsInsideOrOn(Character->GetActorLocation()))
     {
+        CompletionSeconds = GetElapsedSeconds();
         bComplete = true;
         SetActorTickEnabled(false);
     }

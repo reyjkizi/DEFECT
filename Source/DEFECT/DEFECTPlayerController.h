@@ -24,6 +24,18 @@ public:
 	/** Constructor */
 	ADEFECTPlayerController();
 
+    UFUNCTION(BlueprintCallable, Category="Trial")
+    void ToggleTrialPause();
+
+    UFUNCTION(BlueprintCallable, Category="Trial")
+    void RestartTrial();
+
+    UFUNCTION(BlueprintCallable, Category="Trial")
+    void ExitTrial();
+
+    UFUNCTION(BlueprintPure, Category="Trial")
+    bool CanLeaveTrial() const;
+
 protected:
 
 	/** Input Mapping Contexts */

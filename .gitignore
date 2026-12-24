@@ -16,3 +16,6 @@ Thumbs.db
 
 # Local recovery notes (full workstation paths; backed up separately)
 /docs/checkpoints/
+
+# Generated cooker ordering logs
+/Build/Windows/FileOpenOrder/

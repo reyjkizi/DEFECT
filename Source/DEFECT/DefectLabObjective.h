@@ -16,6 +16,10 @@ class DEFECT_API ADefectLabObjective : public AActor
 public:
     ADefectLabObjective();
     virtual void Tick(float DeltaSeconds) override;
+    virtual void BeginPlay() override;
+
+    UFUNCTION(BlueprintPure, Category="Mission")
+    float GetElapsedSeconds() const;
 
     UFUNCTION(BlueprintPure, Category="Mission")
     int32 GetCompletedCount() const;
@@ -38,6 +42,9 @@ private:
 
     UPROPERTY(VisibleInstanceOnly, Category="Mission")
     bool bComplete = false;
+
+    float TrialStartSeconds = 0.0f;
+    float CompletionSeconds = 0.0f;
 
     ADEFECTCharacter* GetPlayerCharacter() const;
     bool HasAlly() const;
