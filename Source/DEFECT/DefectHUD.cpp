@@ -1,6 +1,7 @@
 #include "DefectHUD.h"
 #include "DEFECTCharacter.h"
 #include "DefectEnergyComponent.h"
+#include "DefectHealthComponent.h"
 #include "DefectTarget.h"
 #include "DefectRobot.h"
 #include "DefectScout.h"
@@ -24,21 +25,49 @@ void ADefectHUD::DrawHUD()
         return;
     }
 
-    if (UGameplayStatics::IsGamePaused(this))
+    const UDefectHealthComponent* Health = Character->GetHealth();
+    const bool bDefeated = Character->IsDefeated();
+    const bool bComplete = Mission.IsValid() && Mission->IsComplete();
+    if (bDefeated || bComplete || UGameplayStatics::IsGamePaused(this))
     {
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.85f), 0, 0, Canvas->ClipX, Canvas->ClipY);
-        auto Centered = [this](const FString& Label, float Y, float Scale)
+        auto Centered = [this](const FString& Label, float Y, float Scale, FLinearColor Color = FLinearColor::White)
         {
             float TW = 0.0f, TH = 0.0f;
             GetTextSize(Label, TW, TH, nullptr, Scale);
-            DrawText(Label, FLinearColor::White, (Canvas->ClipX - TW)*0.5f, Y, nullptr, Scale);
+            DrawText(Label, Color, (Canvas->ClipX - TW)*0.5f, Y, nullptr, Scale);
         };
         const float Middle = Canvas->ClipY * 0.5f;
-        Centered(TEXT("PAUSED"), Middle - 92, 2.0f);
-        Centered(TEXT("ESC / P   RESUME     |     R   RESTART     |     X   EXIT"), Middle - 26, 1.0f);
-        Centered(TEXT("WASD MOVE  |  MOUSE LOOK  |  SPACE JUMP"), Middle + 24, 1.0f);
-        Centered(TEXT("LMB WEAKEN  |  E CAPTURE / INTERACT  |  Q RETURN"), Middle + 48, 1.0f);
+        if (bDefeated)
+        {
+            Centered(TEXT("TRIAL FAILED"), Middle - 92, 2.0f, FLinearColor(1.0f, 0.18f, 0.2f));
+            Centered(TEXT("VITAL SIGNS LOST"), Middle - 38, 1.2f);
+            Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 18, 1.0f);
+        }
+        else if (bComplete)
+        {
+            const int32 Seconds = FMath::FloorToInt(Mission->GetElapsedSeconds());
+            Centered(TEXT("TRIAL COMPLETE"), Middle - 92, 2.0f, FLinearColor(0.15f, 0.95f, 0.45f));
+            Centered(FString::Printf(TEXT("4 / 4 OBJECTIVES   |   TIME %02d:%02d"), Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
+            Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 18, 1.0f);
+        }
+        else
+        {
+            Centered(TEXT("PAUSED"), Middle - 92, 2.0f);
+            Centered(TEXT("ESC / P   RESUME     |     R   RESTART     |     X   EXIT"), Middle - 26, 1.0f);
+            Centered(TEXT("WASD MOVE  |  MOUSE LOOK  |  SPACE JUMP"), Middle + 24, 1.0f);
+            Centered(TEXT("LMB WEAKEN  |  E CAPTURE / INTERACT  |  Q RETURN"), Middle + 48, 1.0f);
+        }
         return;
+    }
+
+    if (Health && Health->WasRecentlyDamaged())
+    {
+        const FLinearColor HitColor(0.9f, 0.05f, 0.05f, 0.7f);
+        DrawRect(HitColor, 0, 0, Canvas->ClipX, 8);
+        DrawRect(HitColor, 0, Canvas->ClipY - 8, Canvas->ClipX, 8);
+        DrawRect(HitColor, 0, 0, 8, Canvas->ClipY);
+        DrawRect(HitColor, Canvas->ClipX - 8, 0, 8, Canvas->ClipY);
     }
 
     const UDefectEnergyComponent* Energy = Character->GetImplantEnergy();
@@ -51,6 +80,18 @@ void ADefectHUD::DrawHUD()
     DrawText(FString::Printf(TEXT("IMPLANT ENERGY   %.0f / %.0f"), Energy->GetEnergy(), Energy->GetMaxEnergy()), FLinearColor::White, X, Y);
     DrawRect(FLinearColor(0.10f, 0.15f, 0.18f), X, Y + 24, Width, 10);
     DrawRect(Accent, X, Y + 24, Width * Ratio, 10);
+
+    if (Health)
+    {
+        const float HealthX = Canvas->ClipX - Width - 24.0f;
+        const float HealthRatio = FMath::Clamp(Health->GetHealth() / Health->GetMaxHealth(), 0.0f, 1.0f);
+        const FLinearColor HealthColor = HealthRatio <= 0.3f ? FLinearColor(1.0f, 0.18f, 0.2f) : FLinearColor(0.25f, 0.85f, 0.4f);
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), HealthX - 8, Y - 8, Width + 16, 102);
+        DrawText(FString::Printf(TEXT("HEALTH   %.0f / %.0f"), Health->GetHealth(), Health->GetMaxHealth()), FLinearColor::White, HealthX, Y);
+        DrawRect(FLinearColor(0.10f, 0.15f, 0.18f), HealthX, Y + 24, Width, 10);
+        DrawRect(HealthColor, HealthX, Y + 24, Width * HealthRatio, 10);
+        DrawText(HealthRatio <= 0.3f ? TEXT("CRITICAL HEALTH") : TEXT("VITAL SIGNS"), HealthColor, HealthX, Y + 40);
+    }
 
     FString Status = TEXT("IMPLANT READY");
     if (Energy->GetCooldownRemaining() > 0.0f)
@@ -76,27 +117,14 @@ void ADefectHUD::DrawHUD()
     }
     if (const ADefectLabObjective* Objective = Mission.Get())
     {
-        const bool bDone = Objective->IsComplete();
         const int32 Seconds = FMath::FloorToInt(Objective->GetElapsedSeconds());
         const FString Header = FString::Printf(TEXT("LAB TRIAL   %d / 4   %02d:%02d"), Objective->GetCompletedCount(), Seconds / 60, Seconds % 60);
         const FString Hint = Objective->GetObjectiveText();
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Hint, TW, TH);
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), X - 8, 72, FMath::Max(240.0f, TW) + 16, 58);
-        DrawText(Header, bDone ? FLinearColor(0.15f, 0.9f, 0.3f) : Accent, X, 80);
+        DrawText(Header, Accent, X, 80);
         DrawText(Hint, FLinearColor::White, X, 104);
-        if (bDone)
-        {
-            GetTextSize(Hint, TW, TH, nullptr, 2.0f);
-            const float BannerX = (Canvas->ClipX - TW) * 0.5f;
-            const float BannerY = Canvas->ClipY * 0.25f;
-            DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.94f), BannerX - 20, BannerY - 12, TW + 40, TH + 24);
-            DrawText(Hint, FLinearColor(0.15f, 0.95f, 0.45f), BannerX, BannerY, nullptr, 2.0f);
-            const FString Actions = TEXT("R  RESTART   |   X  EXIT");
-            GetTextSize(Actions, TW, TH);
-            DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.94f), (Canvas->ClipX - TW)*0.5f - 12, BannerY + 42, TW + 24, TH + 14);
-            DrawText(Actions, FLinearColor::White, (Canvas->ClipX - TW)*0.5f, BannerY + 49);
-        }
     }
     DrawText(TEXT("ESC / P   PAUSE"), FLinearColor::White, X, 24);
     const float CenterX = Canvas->ClipX * 0.5f;
@@ -122,7 +150,9 @@ void ADefectHUD::DrawHUD()
     const ADefectTarget* Target = Character->GetAimedTarget();
     if (Target)
     {
-        const bool bRobot = Target->IsA<ADefectRobot>();
+        const ADefectRobot* Robot = Cast<ADefectRobot>(Target);
+        const bool bRobot = Robot != nullptr;
+        const bool bHostile = Robot && Robot->IsHostile();
         FString TargetStatus;
         FLinearColor TargetColor = FLinearColor::White;
         if (const ADefectTimedSwitch* Switch = Cast<ADefectTimedSwitch>(Target))
@@ -149,8 +179,8 @@ void ADefectHUD::DrawHUD()
         }
         else if (!Target->CanBeCaptured())
         {
-            TargetStatus = FString::Printf(TEXT("%s  %d%%  |  LMB WEAKEN"), bRobot ? TEXT("ROBOT") : TEXT("PROTECTED"), Target->GetIntegrity());
-            TargetColor = FLinearColor(0.85f, 0.55f, 1.0f);
+            TargetStatus = FString::Printf(TEXT("%s  %d%%  |  LMB WEAKEN"), bHostile ? TEXT("HOSTILE") : (bRobot ? TEXT("ROBOT") : TEXT("PROTECTED")), Target->GetIntegrity());
+            TargetColor = bHostile ? FLinearColor(1.0f, 0.18f, 0.2f) : FLinearColor(0.85f, 0.55f, 1.0f);
         }
         else if (bRobot && bAlliesFull)
         {
@@ -159,7 +189,7 @@ void ADefectHUD::DrawHUD()
         }
         else
         {
-            TargetStatus = Target->RequiresWeakening() ? TEXT("WEAKENED  |  E CAPTURE") : TEXT("UNPROTECTED  |  E CAPTURE");
+            TargetStatus = bHostile ? TEXT("HOSTILE WEAKENED  |  E CAPTURE") : (Target->RequiresWeakening() ? TEXT("WEAKENED  |  E CAPTURE") : TEXT("UNPROTECTED  |  E CAPTURE"));
             TargetColor = Accent;
         }
         float TextWidth = 0.0f, TextHeight = 0.0f;

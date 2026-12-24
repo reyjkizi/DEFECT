@@ -31,6 +31,7 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    virtual FLinearColor GetProtectedColor() const { return FLinearColor(0.45f, 0.06f, 0.7f); }
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
     bool bRequiresWeakening = false;

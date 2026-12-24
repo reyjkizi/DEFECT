@@ -1,4 +1,6 @@
 #include "DefectRobot.h"
+#include "DEFECTCharacter.h"
+#include "DefectHealthComponent.h"
 #include "Engine/World.h"
 #include "Components/SceneComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -30,12 +32,39 @@ void ADefectRobot::Tick(float DeltaSeconds)
     AdvanceMovement(DeltaSeconds, Controller ? Controller->GetPawn() : nullptr);
 }
 
-void ADefectRobot::SetFollowSlot(int32 Slot)
+bool ADefectRobot::TryCapture()
 {
-    FollowSlot = FMath::Clamp(Slot, 0, 1);
+    if (!Super::TryCapture()) return false;
+    bChasing = false;
+    ResetRoute();
+    return true;
+}
+
+FLinearColor ADefectRobot::GetProtectedColor() const
+{
+    return bHostile ? FLinearColor(0.9f, 0.015f, 0.18f) : Super::GetProtectedColor();
+}
+
+bool ADefectRobot::HasClearView(const AActor& Target) const
+{
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(DefectRobotSight), false, this);
+    Params.AddIgnoredActor(&Target);
+    FHitResult Hit;
+    return GetWorld() && !GetWorld()->LineTraceSingleByChannel(
+        Hit, GetActorLocation(), Target.GetActorLocation(), ECC_Visibility, Params);
+}
+
+void ADefectRobot::ResetRoute()
+{
     RepathRemaining = 0.0f;
     FollowPath.Reset();
     bRecovering = false;
+}
+
+void ADefectRobot::SetFollowSlot(int32 Slot)
+{
+    FollowSlot = FMath::Clamp(Slot, 0, 1);
+    ResetRoute();
 }
 
 FVector ADefectRobot::GetFollowGoal(const AActor& Leader) const
@@ -46,13 +75,43 @@ FVector ADefectRobot::GetFollowGoal(const AActor& Leader) const
     return Leader.GetActorLocation() - Forward * 200.0 + Right * (FollowSlot == 0 ? -140.0 : 140.0);
 }
 
-void ADefectRobot::AdvanceMovement(float DeltaSeconds, const AActor* FollowTarget)
+void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
 {
     if (DeltaSeconds <= 0.0f) return;
     const FVector Current = GetActorLocation();
     FHitResult Hit;
 
-    if (!IsCaptured())
+    if (IsHostile())
+    {
+        AttackCooldown = FMath::Max(0.0f, AttackCooldown - DeltaSeconds);
+        ADEFECTCharacter* Player = Cast<ADEFECTCharacter>(FollowTarget);
+        const float Distance = Player ? FVector::Dist(Current, Player->GetActorLocation()) : TNumericLimits<float>::Max();
+        const bool bVisible = Player && !Player->IsDefeated() && Distance <= LoseRange && HasClearView(*Player);
+        if (!bChasing && bVisible && Distance <= DetectRange)
+        {
+            bChasing = true;
+            ResetRoute();
+        }
+        else if (bChasing && (!Player || Player->IsDefeated() || Distance > LoseRange))
+        {
+            bChasing = false;
+            PatrolOrigin = Current;
+            bTowardPatrolEnd = true;
+            ResetRoute();
+        }
+
+        if (bChasing && bVisible && Distance <= ContactRange)
+        {
+            if (AttackCooldown <= 0.0f && Player->GetHealth())
+            {
+                AttackCooldown = ContactInterval;
+                Player->GetHealth()->ApplyDamage(ContactDamage);
+            }
+            return;
+        }
+    }
+
+    if (!IsCaptured() && !bChasing)
     {
         const FVector Goal = PatrolOrigin + FVector(bTowardPatrolEnd ? 120.0 : 0.0, 0.0, 0.0);
         const FVector Next = FMath::VInterpConstantTo(Current, Goal, DeltaSeconds, 60.0f);
@@ -65,7 +124,7 @@ void ADefectRobot::AdvanceMovement(float DeltaSeconds, const AActor* FollowTarge
     }
 
     if (!IsValid(FollowTarget)) return;
-    FVector Goal = GetFollowGoal(*FollowTarget);
+    FVector Goal = IsCaptured() ? GetFollowGoal(*FollowTarget) : FollowTarget->GetActorLocation();
     Goal.Z = Current.Z;
 
     // Finish a local detour before asking the navmesh for a new route.
@@ -124,7 +183,7 @@ void ADefectRobot::AdvanceMovement(float DeltaSeconds, const AActor* FollowTarge
 void ADefectRobot::MoveToward(const FVector& Waypoint, const FVector& Goal, float DeltaSeconds)
 {
     FHitResult Hit;
-    SetActorLocation(FMath::VInterpConstantTo(GetActorLocation(), Waypoint, DeltaSeconds, 420.0f), true, &Hit);
+    SetActorLocation(FMath::VInterpConstantTo(GetActorLocation(), Waypoint, DeltaSeconds, IsCaptured() ? 420.0f : 240.0f), true, &Hit);
     if (Hit.bBlockingHit)
     {
         bRecovering = ChooseRecoveryWaypoint(Hit, Goal);

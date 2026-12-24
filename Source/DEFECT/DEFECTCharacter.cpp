@@ -6,6 +6,7 @@
 #include "DefectTimedSwitch.h"
 #include "GameFramework/PlayerController.h"
 #include "DefectEnergyComponent.h"
+#include "DefectHealthComponent.h"
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
@@ -21,6 +22,7 @@
 ADEFECTCharacter::ADEFECTCharacter()
 {
 	ImplantEnergy = CreateDefaultSubobject<UDefectEnergyComponent>(TEXT("ImplantEnergy"));
+    Health = CreateDefaultSubobject<UDefectHealthComponent>(TEXT("Health"));
 
     // Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(55.f, 96.0f);
@@ -52,6 +54,30 @@ ADEFECTCharacter::ADEFECTCharacter()
 	// Configure character movement
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 	GetCharacterMovement()->AirControl = 0.5f;
+}
+
+void ADEFECTCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    Health->OnDepleted.AddUObject(this, &ADEFECTCharacter::HandleDefeat);
+}
+
+bool ADEFECTCharacter::IsDefeated() const
+{
+    return Health && Health->IsDepleted();
+}
+
+void ADEFECTCharacter::HandleDefeat()
+{
+    ReturnFromScout();
+    StopJumping();
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+    if (APlayerController* Player = Cast<APlayerController>(GetController()))
+    {
+        Player->SetPause(true);
+    }
+    UE_LOG(LogDEFECT, Display, TEXT("Trial failed: player health depleted"));
 }
 
 void ADEFECTCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -105,6 +131,7 @@ void ADEFECTCharacter::LookInput(const FInputActionValue& Value)
 
 void ADEFECTCharacter::DoAim(float Yaw, float Pitch)
 {
+    if (IsDefeated()) return;
     if (ADefectScout* Scout = GetControlledScout())
     {
         Scout->LookScout(Yaw, Pitch);
@@ -120,6 +147,7 @@ void ADEFECTCharacter::DoAim(float Yaw, float Pitch)
 
 void ADEFECTCharacter::DoMove(float Right, float Forward)
 {
+    if (IsDefeated()) return;
     if (ADefectScout* Scout = GetControlledScout())
     {
         Scout->MoveScout(Right, Forward, GetWorld()->GetDeltaSeconds());
@@ -135,6 +163,7 @@ void ADEFECTCharacter::DoMove(float Right, float Forward)
 
 void ADEFECTCharacter::DoJumpStart()
 {
+    if (IsDefeated()) return;
     if (GetControlledScout()) return;
 	// pass Jump to the character
 	Jump();
@@ -194,6 +223,7 @@ const ADefectTarget* ADEFECTCharacter::GetAimedTarget() const
 
 void ADEFECTCharacter::CaptureInput()
 {
+    if (IsDefeated()) return;
     if (ADefectScout* Scout = GetControlledScout())
     {
         Scout->TryActivatePanel();
@@ -216,6 +246,7 @@ void ADEFECTCharacter::CaptureInput()
 
 void ADEFECTCharacter::WeakenInput()
 {
+    if (IsDefeated()) return;
     if (GetControlledScout()) return;
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
@@ -225,7 +256,7 @@ void ADEFECTCharacter::WeakenInput()
 bool ADEFECTCharacter::StartScoutControl(ADefectScout* Scout)
 {
     APlayerController* Player = Cast<APlayerController>(GetController());
-    if (!Player || !Player->PlayerCameraManager || !IsValid(Scout) || GetControlledScout()) return false;
+    if (IsDefeated() || !Player || !Player->PlayerCameraManager || !IsValid(Scout) || GetControlledScout()) return false;
     if (!Scout->IsCaptured() && !ImplantEnergy->TryCapture(Scout)) return false;
 
     ControlledScout = Scout;

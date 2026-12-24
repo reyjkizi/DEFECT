@@ -12,15 +12,32 @@ class DEFECT_API ADefectRobot : public ADefectTarget
 public:
     ADefectRobot();
     virtual void Tick(float DeltaSeconds) override;
-    void AdvanceMovement(float DeltaSeconds, const AActor* FollowTarget);
+    void AdvanceMovement(float DeltaSeconds, AActor* FollowTarget);
+    virtual bool TryCapture() override;
+
+    UFUNCTION(BlueprintPure, Category="Defect")
+    bool IsHostile() const { return bHostile && !IsCaptured(); }
     int32 GetFollowSlot() const { return FollowSlot; }
     void SetFollowSlot(int32 Slot);
     FVector GetFollowGoal(const AActor& Leader) const;
 
 protected:
     virtual void BeginPlay() override;
+    virtual FLinearColor GetProtectedColor() const override;
 
 private:
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Defect", meta=(AllowPrivateAccess="true"))
+    bool bHostile = false;
+
+    static constexpr float DetectRange = 600.0f;
+    static constexpr float LoseRange = 950.0f;
+    static constexpr float ContactRange = 135.0f;
+    static constexpr float ContactDamage = 15.0f;
+    static constexpr float ContactInterval = 1.25f;
+    bool bChasing = false;
+    float AttackCooldown = 0.0f;
+    bool HasClearView(const AActor& Target) const;
+    void ResetRoute();
     FVector PatrolOrigin = FVector::ZeroVector;
     bool bTowardPatrolEnd = true;
     int32 FollowSlot = 0;

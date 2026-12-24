@@ -9,6 +9,7 @@
 
 class UInputComponent;
 class UDefectEnergyComponent;
+class UDefectHealthComponent;
 class ADefectTarget;
 class ADefectScout;
 class ADefectTimedSwitch;
@@ -38,6 +39,11 @@ class ADEFECTCharacter : public ACharacter
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UDefectEnergyComponent> ImplantEnergy;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UDefectHealthComponent> Health;
+
+    void HandleDefeat();
+
     UPROPERTY()
     TObjectPtr<ADefectScout> ControlledScout;
 
@@ -66,6 +72,11 @@ protected:
 	
 public:
 	ADEFECTCharacter();
+
+    UFUNCTION(BlueprintPure, Category="Health")
+    bool IsDefeated() const;
+    UDefectHealthComponent* GetHealth() const { return Health; }
+    virtual void BeginPlay() override;
     UDefectEnergyComponent* GetImplantEnergy() const { return ImplantEnergy; }
     const ADefectTarget* GetAimedTarget() const;
     bool StartScoutControl(ADefectScout* Scout);

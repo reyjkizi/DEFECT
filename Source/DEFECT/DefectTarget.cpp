@@ -57,7 +57,7 @@ void ADefectTarget::UpdateVisuals()
         else if (bScoutOnly) Color = FLinearColor(0.04f, 0.35f, 0.85f);
         else if (bRequiresWeakening)
         {
-            Color = CanBeCaptured() ? FLinearColor(1.0f, 0.35f, 0.02f) : FLinearColor(0.45f, 0.06f, 0.7f);
+            Color = CanBeCaptured() ? FLinearColor(1.0f, 0.35f, 0.02f) : GetProtectedColor();
         }
         Material->SetVectorParameterValue(TEXT("Color"), Color);
     }

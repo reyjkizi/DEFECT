@@ -10,6 +10,7 @@
 #include "DEFECT.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 #include "DefectLabObjective.h"
+#include "DEFECTCharacter.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -86,6 +87,8 @@ bool ADEFECTPlayerController::ShouldUseTouchControls() const
 
 bool ADEFECTPlayerController::CanLeaveTrial() const
 {
+    const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
+    if (TrialCharacter && TrialCharacter->IsDefeated()) return true;
     if (UGameplayStatics::IsGamePaused(this))
     {
         return true;
@@ -97,6 +100,11 @@ bool ADEFECTPlayerController::CanLeaveTrial() const
 
 void ADEFECTPlayerController::ToggleTrialPause()
 {
+    const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
+    if (TrialCharacter && TrialCharacter->IsDefeated()) return;
+    const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
+        UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
+    if (Mission && Mission->IsComplete()) return;
     SetPause(!UGameplayStatics::IsGamePaused(this));
 }
 

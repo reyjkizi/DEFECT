@@ -80,12 +80,13 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     const ADEFECTCharacter* Character = GetPlayerCharacter();
-    if (!bComplete && Character && !Character->GetControlledScout()
+    if (!bComplete && Character && !Character->IsDefeated() && !Character->GetControlledScout()
         && GetCompletedCount() == 3
         && ExitZone->Bounds.GetBox().IsInsideOrOn(Character->GetActorLocation()))
     {
         CompletionSeconds = GetElapsedSeconds();
         bComplete = true;
         SetActorTickEnabled(false);
+        UGameplayStatics::SetGamePaused(this, true);
     }
 }
