@@ -1,0 +1,44 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DefectAllyRelay.generated.h"
+
+class ADefectDoor;
+class ADefectRobot;
+class UStaticMeshComponent;
+
+UCLASS()
+class DEFECT_API ADefectAllyRelay : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ADefectAllyRelay();
+    virtual void Tick(float DeltaSeconds) override;
+
+    UFUNCTION(BlueprintCallable, Category="Relay")
+    bool AssignRobot(ADefectRobot* Robot);
+
+    UFUNCTION(BlueprintPure, Category="Relay")
+    bool HasAssignment() const;
+
+    UFUNCTION(BlueprintPure, Category="Relay")
+    bool IsActivated() const { return bActivated; }
+
+protected:
+    virtual void BeginPlay() override;
+
+private:
+    UPROPERTY(VisibleAnywhere, Category="Relay")
+    TObjectPtr<UStaticMeshComponent> RelayMesh;
+
+    UPROPERTY(EditInstanceOnly, Category="Relay")
+    TObjectPtr<ADefectDoor> Door;
+
+    UPROPERTY(VisibleInstanceOnly, Category="Relay")
+    bool bActivated = false;
+
+    TWeakObjectPtr<ADefectRobot> AssignedRobot;
+    void UpdateVisuals();
+};

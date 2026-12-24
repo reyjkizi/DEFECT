@@ -6,6 +6,7 @@
 
 class ADEFECTCharacter;
 class ADefectTarget;
+class ADefectDoor;
 class UBoxComponent;
 
 UCLASS()
@@ -35,7 +36,7 @@ private:
     TObjectPtr<UBoxComponent> ExitZone;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
-    TObjectPtr<ADefectTarget> Terminal;
+    TObjectPtr<ADefectDoor> FirstGate;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
     TObjectPtr<ADefectTarget> ServicePanel;

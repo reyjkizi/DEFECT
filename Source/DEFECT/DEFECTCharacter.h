@@ -11,6 +11,7 @@ class UInputComponent;
 class UDefectEnergyComponent;
 class UDefectHealthComponent;
 class ADefectTarget;
+class ADefectAllyRelay;
 class ADefectScout;
 class ADefectTimedSwitch;
 class USkeletalMeshComponent;
@@ -78,7 +79,17 @@ public:
     UDefectHealthComponent* GetHealth() const { return Health; }
     virtual void BeginPlay() override;
     UDefectEnergyComponent* GetImplantEnergy() const { return ImplantEnergy; }
+    AActor* GetAimedActor() const;
     const ADefectTarget* GetAimedTarget() const;
+
+    UFUNCTION(BlueprintPure, Category="Input")
+    ADefectAllyRelay* GetAimedRelay() const;
+
+    UFUNCTION(BlueprintCallable, Category="Input")
+    void CommandAlly();
+
+    UFUNCTION(BlueprintCallable, Category="Input")
+    void RecallAllies();
     bool StartScoutControl(ADefectScout* Scout);
     void ReturnFromScout();
     ADefectScout* GetControlledScout() const;

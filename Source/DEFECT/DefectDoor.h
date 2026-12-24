@@ -17,6 +17,11 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     bool IsOpen() const { return bOpen; }
 
+    UFUNCTION(BlueprintPure, Category="Defect")
+    bool IsUnlocked() const { return bOpen || bOpening; }
+
+    void Open();
+
 protected:
     virtual void BeginPlay() override;
 
@@ -33,5 +38,4 @@ private:
     bool bOpening = false;
     float Progress = 0.0f;
     FVector ClosedLocation;
-    void Open();
 };

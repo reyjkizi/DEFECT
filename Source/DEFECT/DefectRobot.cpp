@@ -1,4 +1,5 @@
 #include "DefectRobot.h"
+#include "DefectAllyRelay.h"
 #include "DEFECTCharacter.h"
 #include "DefectHealthComponent.h"
 #include "Engine/World.h"
@@ -61,6 +62,29 @@ void ADefectRobot::ResetRoute()
     bRecovering = false;
 }
 
+ADefectAllyRelay* ADefectRobot::GetAssignedRelay() const
+{
+    return AssignedRelay.Get();
+}
+
+bool ADefectRobot::SetHoldingPosition(bool bHold)
+{
+    if (!IsCaptured()) return false;
+    bHoldingPosition = bHold;
+    AssignedRelay.Reset();
+    ResetRoute();
+    return true;
+}
+
+bool ADefectRobot::AssignRelay(ADefectAllyRelay* Relay)
+{
+    if (!IsCaptured() || !IsValid(Relay)) return false;
+    bHoldingPosition = false;
+    AssignedRelay = Relay;
+    ResetRoute();
+    return true;
+}
+
 void ADefectRobot::SetFollowSlot(int32 Slot)
 {
     FollowSlot = FMath::Clamp(Slot, 0, 1);
@@ -77,7 +101,7 @@ FVector ADefectRobot::GetFollowGoal(const AActor& Leader) const
 
 void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
 {
-    if (DeltaSeconds <= 0.0f) return;
+    if (DeltaSeconds <= 0.0f || (IsCaptured() && bHoldingPosition)) return;
     const FVector Current = GetActorLocation();
     FHitResult Hit;
 
@@ -123,8 +147,10 @@ void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
         return;
     }
 
-    if (!IsValid(FollowTarget)) return;
-    FVector Goal = IsCaptured() ? GetFollowGoal(*FollowTarget) : FollowTarget->GetActorLocation();
+    const ADefectAllyRelay* Relay = IsCaptured() ? GetAssignedRelay() : nullptr;
+    if (!Relay && !IsValid(FollowTarget)) return;
+    FVector Goal = Relay ? Relay->GetActorLocation() : (IsCaptured() ? GetFollowGoal(*FollowTarget) : FollowTarget->GetActorLocation());
+    if (Relay && FVector::DistSquared2D(Current, Goal) <= FMath::Square(48.0)) return;
     Goal.Z = Current.Z;
 
     // Finish a local detour before asking the navmesh for a new route.

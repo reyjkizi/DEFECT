@@ -4,6 +4,7 @@
 #include "DefectHealthComponent.h"
 #include "DefectTarget.h"
 #include "DefectRobot.h"
+#include "DefectAllyRelay.h"
 #include "DefectScout.h"
 #include "DefectTimedSwitch.h"
 #include "Engine/Canvas.h"
@@ -57,6 +58,7 @@ void ADefectHUD::DrawHUD()
             Centered(TEXT("ESC / P   RESUME     |     R   RESTART     |     X   EXIT"), Middle - 26, 1.0f);
             Centered(TEXT("WASD MOVE  |  MOUSE LOOK  |  SPACE JUMP"), Middle + 24, 1.0f);
             Centered(TEXT("LMB WEAKEN  |  E CAPTURE / INTERACT  |  Q RETURN"), Middle + 48, 1.0f);
+            Centered(TEXT("F ALLY COMMAND  |  G RECALL ALLIES"), Middle + 72, 1.0f);
         }
         return;
     }
@@ -107,6 +109,7 @@ void ADefectHUD::DrawHUD()
     const bool bAlliesFull = AllyCount >= Energy->GetMaxAllies();
     DrawText(FString::Printf(TEXT("ALLIES  %d / %d"), AllyCount, Energy->GetMaxAllies()),
         bAlliesFull ? FLinearColor(1.0f, 0.63f, 0.18f) : FLinearColor::White, X, Y + 60);
+    if (AllyCount > 0) DrawText(TEXT("G  RECALL ALLIES"), FLinearColor::White, X, Y + 80);
     if (const ADefectTimedSwitch* Switch = Character->GetActiveInterference())
     {
         const FString Timer = Switch->GetRemainingTime() > 0.0f
@@ -147,7 +150,19 @@ void ADefectHUD::DrawHUD()
         }
         return;
     }
-    const ADefectTarget* Target = Character->GetAimedTarget();
+    const AActor* Aimed = Character->GetAimedActor();
+    if (const ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
+    {
+        const FString Prompt = Relay->IsActivated() ? TEXT("ALLY RELAY ACTIVE")
+            : Relay->HasAssignment() ? TEXT("ALLY EN ROUTE  |  G RECALL")
+            : AllyCount > 0 ? TEXT("ALLY RELAY  |  F SEND ALLY") : TEXT("ALLY REQUIRED");
+        float TW = 0.0f, TH = 0.0f;
+        GetTextSize(Prompt, TW, TH);
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.9f), CenterX - TW * 0.5f - 8, CenterY + 22, TW + 16, TH + 12);
+        DrawText(Prompt, Accent, CenterX - TW * 0.5f, CenterY + 28);
+        return;
+    }
+    const ADefectTarget* Target = Cast<ADefectTarget>(Aimed);
     if (Target)
     {
         const ADefectRobot* Robot = Cast<ADefectRobot>(Target);
@@ -174,7 +189,13 @@ void ADefectHUD::DrawHUD()
         }
         else if (Target->IsCaptured())
         {
-            TargetStatus = bRobot ? TEXT("ALLY  |  FOLLOWING") : TEXT("CAPTURED");
+            if (Robot)
+            {
+                TargetStatus = Robot->IsHoldingPosition() ? TEXT("ALLY HOLDING  |  F FOLLOW")
+                    : Robot->GetAssignedRelay() ? TEXT("ALLY EN ROUTE  |  F HOLD")
+                    : TEXT("ALLY FOLLOWING  |  F HOLD");
+            }
+            else TargetStatus = TEXT("CAPTURED");
             TargetColor = FLinearColor(0.15f, 0.9f, 0.3f);
         }
         else if (!Target->CanBeCaptured())

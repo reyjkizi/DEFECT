@@ -31,6 +31,39 @@ int32 UDefectEnergyComponent::GetAllyCount() const
     return Count;
 }
 
+bool UDefectEnergyComponent::OwnsAlly(const ADefectRobot* Robot) const
+{
+    return Robot && CapturedAllies.ContainsByPredicate([Robot](const TWeakObjectPtr<ADefectRobot>& Entry)
+    {
+        return IsActiveAlly(Entry) && Entry.Get() == Robot;
+    });
+}
+
+ADefectRobot* UDefectEnergyComponent::FindNearestAlly(const FVector& Location) const
+{
+    ADefectRobot* Nearest = nullptr;
+    double BestDistance = TNumericLimits<double>::Max();
+    for (const TWeakObjectPtr<ADefectRobot>& Entry : CapturedAllies)
+    {
+        if (!IsActiveAlly(Entry)) continue;
+        const double Distance = FVector::DistSquared2D(Location, Entry->GetActorLocation());
+        if (Distance < BestDistance)
+        {
+            BestDistance = Distance;
+            Nearest = Entry.Get();
+        }
+    }
+    return Nearest;
+}
+
+void UDefectEnergyComponent::RecallAllies()
+{
+    for (const TWeakObjectPtr<ADefectRobot>& Entry : CapturedAllies)
+    {
+        if (IsActiveAlly(Entry)) Entry->SetHoldingPosition(false);
+    }
+}
+
 bool UDefectEnergyComponent::TryCapture(ADefectTarget* Target)
 {
     if (!CanCapture() || !IsValid(Target)) return false;

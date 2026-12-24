@@ -1,0 +1,83 @@
+#include "DefectAllyRelay.h"
+#include "DefectDoor.h"
+#include "DefectRobot.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+
+ADefectAllyRelay::ADefectAllyRelay()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
+    PrimaryActorTick.TickInterval = 0.1f;
+
+    RelayMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RelayMesh"));
+    SetRootComponent(RelayMesh);
+    RelayMesh->SetRelativeScale3D(FVector(1.6, 1.6, 0.12));
+    RelayMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    RelayMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+    RelayMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+    RelayMesh->SetCanEverAffectNavigation(false);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (Cube.Succeeded()) RelayMesh->SetStaticMesh(Cube.Object);
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (Material.Succeeded()) RelayMesh->SetMaterial(0, Material.Object);
+}
+
+void ADefectAllyRelay::BeginPlay()
+{
+    Super::BeginPlay();
+    UpdateVisuals();
+}
+
+bool ADefectAllyRelay::HasAssignment() const
+{
+    const ADefectRobot* Robot = AssignedRobot.Get();
+    return Robot && Robot->IsCaptured() && Robot->GetAssignedRelay() == this;
+}
+
+bool ADefectAllyRelay::AssignRobot(ADefectRobot* Robot)
+{
+    if (bActivated || HasAssignment() || !IsValid(Door) || !IsValid(Robot) ||
+        Robot->GetWorld() != GetWorld() || !Robot->AssignRelay(this)) return false;
+
+    AssignedRobot = Robot;
+    SetActorTickEnabled(true);
+    UpdateVisuals();
+    return true;
+}
+
+void ADefectAllyRelay::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    ADefectRobot* Robot = AssignedRobot.Get();
+    if (!HasAssignment() || !IsValid(Door))
+    {
+        if (Robot && Robot->GetAssignedRelay() == this) Robot->SetHoldingPosition(false);
+        AssignedRobot.Reset();
+        SetActorTickEnabled(false);
+        UpdateVisuals();
+        return;
+    }
+
+    const FVector Relative = Robot->GetActorLocation() - GetActorLocation();
+    if (Relative.SizeSquared2D() > FMath::Square(50.0) || FMath::Abs(Relative.Z) > 160.0) return;
+
+    bActivated = true;
+    Door->Open();
+    Robot->SetHoldingPosition(true);
+    AssignedRobot.Reset();
+    SetActorTickEnabled(false);
+    UpdateVisuals();
+}
+
+void ADefectAllyRelay::UpdateVisuals()
+{
+    if (UMaterialInstanceDynamic* Material = RelayMesh->CreateDynamicMaterialInstance(0))
+    {
+        const FLinearColor Color = bActivated ? FLinearColor(0.04f, 0.8f, 0.15f)
+            : (HasAssignment() ? FLinearColor(1.0f, 0.55f, 0.03f) : FLinearColor(0.03f, 0.65f, 0.85f));
+        Material->SetVectorParameterValue(TEXT("Color"), Color);
+    }
+}

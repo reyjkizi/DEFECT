@@ -7,7 +7,7 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 if not levels.load_level(MAP):
     raise RuntimeError("Could not load lab")
 labels = {a.get_actor_label():a for a in actors.get_all_level_actors()}
-required = {"CaptureTarget_B","ServicePanel","InterferenceSwitch","EnergyBarrier","FinalWall"}
+required = {"LabDoor","CaptureTarget_B","ServicePanel","InterferenceSwitch","EnergyBarrier","FinalWall"}
 if not required.issubset(labels) or {"LabMission","ExitSign"}.intersection(labels):
     raise RuntimeError("Unexpected lab layout")
 cls = unreal.load_class(None,"/Script/DEFECT.DefectLabObjective")
@@ -15,9 +15,9 @@ if not cls:
     raise RuntimeError("Missing mission class")
 mission = actors.spawn_actor_from_class(cls,unreal.Vector(1640,0,105),unreal.Rotator())
 mission.set_actor_label("LabMission")
-mission.set_editor_property("terminal",labels["CaptureTarget_B"])
+mission.set_editor_property("first_gate",labels["LabDoor"])
 mission.set_editor_property("service_panel",labels["ServicePanel"])
-if mission.get_editor_property("terminal") != labels["CaptureTarget_B"] or mission.get_editor_property("service_panel") != labels["ServicePanel"]:
+if mission.get_editor_property("first_gate") != labels["LabDoor"] or mission.get_editor_property("service_panel") != labels["ServicePanel"]:
     raise RuntimeError("Mission links missing")
 sign = actors.spawn_actor_from_class(unreal.TextRenderActor,unreal.Vector(1643,0,235),unreal.Rotator(0,0,180))
 sign.set_actor_label("ExitSign")

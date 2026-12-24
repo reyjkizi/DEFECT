@@ -16,12 +16,16 @@ public:
     UDefectEnergyComponent();
     bool CanCapture() const;
     int32 GetAllyCount() const;
+    bool OwnsAlly(const ADefectRobot* Robot) const;
+    ADefectRobot* FindNearestAlly(const FVector& Location) const;
+    void RecallAllies();
     int32 GetMaxAllies() const { return MaxAllies; }
     UFUNCTION(BlueprintCallable, Category="Defect")
     bool TryCapture(ADefectTarget* Target);
     void AdvanceTime(float DeltaSeconds);
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
+    UFUNCTION(BlueprintPure, Category="Defect")
     float GetEnergy() const { return CurrentEnergy; }
     float GetMaxEnergy() const { return MaxEnergy; }
     float GetCooldownRemaining() const { return CooldownRemaining; }

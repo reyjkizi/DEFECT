@@ -4,6 +4,8 @@
 #include "DefectTarget.h"
 #include "DefectRobot.generated.h"
 
+class ADefectAllyRelay;
+
 UCLASS()
 class DEFECT_API ADefectRobot : public ADefectTarget
 {
@@ -17,6 +19,15 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Defect")
     bool IsHostile() const { return bHostile && !IsCaptured(); }
+    UFUNCTION(BlueprintCallable, Category="Ally")
+    bool SetHoldingPosition(bool bHold);
+
+    UFUNCTION(BlueprintPure, Category="Ally")
+    bool IsHoldingPosition() const { return bHoldingPosition; }
+
+    UFUNCTION(BlueprintPure, Category="Ally")
+    ADefectAllyRelay* GetAssignedRelay() const;
+
     int32 GetFollowSlot() const { return FollowSlot; }
     void SetFollowSlot(int32 Slot);
     FVector GetFollowGoal(const AActor& Leader) const;
@@ -26,6 +37,10 @@ protected:
     virtual FLinearColor GetProtectedColor() const override;
 
 private:
+    friend class ADefectAllyRelay;
+    bool AssignRelay(ADefectAllyRelay* Relay);
+    bool bHoldingPosition = false;
+    TWeakObjectPtr<ADefectAllyRelay> AssignedRelay;
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Defect", meta=(AllowPrivateAccess="true"))
     bool bHostile = false;
 

@@ -2,6 +2,8 @@
 
 #include "DEFECTCharacter.h"
 #include "DefectTarget.h"
+#include "DefectRobot.h"
+#include "DefectAllyRelay.h"
 #include "DefectScout.h"
 #include "DefectTimedSwitch.h"
 #include "GameFramework/PlayerController.h"
@@ -85,6 +87,8 @@ void ADEFECTCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	// shortcut: fixed E key for the prototype; migrate to an Enhanced Input action before configurable controls.
     PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ADEFECTCharacter::CaptureInput);
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ADEFECTCharacter::ReturnFromScout);
+    PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &ADEFECTCharacter::CommandAlly);
+    PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &ADEFECTCharacter::RecallAllies);
     // Prototype pulse, not a weapon system.
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ADEFECTCharacter::WeakenInput);
 
@@ -177,7 +181,7 @@ void ADEFECTCharacter::DoJumpEnd()
 
 namespace
 {
-    ADefectTarget* FindTargetAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor)
+    AActor* FindActorAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor)
     {
         if (!World) return nullptr;
         FCollisionQueryParams QueryParams;
@@ -187,7 +191,12 @@ namespace
         {
             return nullptr;
         }
-        return Cast<ADefectTarget>(Hit.GetActor());
+        return Hit.GetActor();
+    }
+
+    ADefectTarget* FindTargetAlongRay(UWorld* World, const FVector& Start, const FVector& End, const AActor* IgnoredActor)
+    {
+        return Cast<ADefectTarget>(FindActorAlongRay(World, Start, End, IgnoredActor));
     }
 }
 
@@ -213,12 +222,43 @@ bool ADEFECTCharacter::TryWeakenAlongRay(UWorld* World, const FVector& Start, co
     return false;
 }
 
+AActor* ADEFECTCharacter::GetAimedActor() const
+{
+    if (IsDefeated() || GetControlledScout()) return nullptr;
+    const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
+    return FindActorAlongRay(GetWorld(), Start, Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f, this);
+}
+
 const ADefectTarget* ADEFECTCharacter::GetAimedTarget() const
 {
-    if (GetControlledScout()) return nullptr;
-    const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
-    const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
-    return FindTargetAlongRay(GetWorld(), Start, End, this);
+    return Cast<ADefectTarget>(GetAimedActor());
+}
+
+ADefectAllyRelay* ADEFECTCharacter::GetAimedRelay() const
+{
+    return Cast<ADefectAllyRelay>(GetAimedActor());
+}
+
+void ADEFECTCharacter::CommandAlly()
+{
+    if (!ImplantEnergy || IsDefeated() || GetControlledScout()) return;
+    AActor* Aimed = GetAimedActor();
+    if (ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
+    {
+        Relay->AssignRobot(ImplantEnergy->FindNearestAlly(Relay->GetActorLocation()));
+    }
+    else if (ADefectRobot* Robot = Cast<ADefectRobot>(Aimed))
+    {
+        if (ImplantEnergy->OwnsAlly(Robot))
+        {
+            Robot->SetHoldingPosition(!Robot->IsHoldingPosition());
+        }
+    }
+}
+
+void ADEFECTCharacter::RecallAllies()
+{
+    if (!IsDefeated() && ImplantEnergy) ImplantEnergy->RecallAllies();
 }
 
 void ADEFECTCharacter::CaptureInput()

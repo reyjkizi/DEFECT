@@ -2,6 +2,7 @@
 #include "DEFECTCharacter.h"
 #include "DefectEnergyComponent.h"
 #include "DefectTarget.h"
+#include "DefectDoor.h"
 #include "Components/BoxComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -51,7 +52,7 @@ int32 ADefectLabObjective::GetCompletedCount() const
         return 4;
     }
 
-    return int32(HasAlly()) + int32(IsValid(Terminal) && Terminal->IsCaptured())
+    return int32(HasAlly()) + int32(IsValid(FirstGate) && FirstGate->IsUnlocked())
         + int32(IsValid(ServicePanel) && ServicePanel->IsCaptured());
 }
 
@@ -65,9 +66,9 @@ FString ADefectLabObjective::GetObjectiveText() const
     {
         return TEXT("Recruit a robot: LMB weaken, E capture");
     }
-    if (!IsValid(Terminal) || !Terminal->IsCaptured())
+    if (!IsValid(FirstGate) || !FirstGate->IsUnlocked())
     {
-        return TEXT("Capture the red terminal to open the gate");
+        return TEXT("Open gate: terminal E or ally relay F");
     }
     if (!IsValid(ServicePanel) || !ServicePanel->IsCaptured())
     {
