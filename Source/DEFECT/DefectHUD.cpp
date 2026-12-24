@@ -6,6 +6,14 @@
 #include "DefectScout.h"
 #include "DefectTimedSwitch.h"
 #include "Engine/Canvas.h"
+#include "DefectLabObjective.h"
+#include "Kismet/GameplayStatics.h"
+
+void ADefectHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    Mission = Cast<ADefectLabObjective>(UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
+}
 
 void ADefectHUD::DrawHUD()
 {
@@ -48,6 +56,25 @@ void ADefectHUD::DrawHUD()
             : TEXT("FIELD WAITING FOR CLEARANCE");
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), X - 8, Y - 42, Width + 16, 28);
         DrawText(Timer, FLinearColor(1.0f, 0.63f, 0.18f), X, Y - 36);
+    }
+    if (const ADefectLabObjective* Objective = Mission.Get())
+    {
+        const bool bDone = Objective->IsComplete();
+        const FString Header = FString::Printf(TEXT("LAB TRIAL   %d / 4"), Objective->GetCompletedCount());
+        const FString Hint = Objective->GetObjectiveText();
+        float TW = 0.0f, TH = 0.0f;
+        GetTextSize(Hint, TW, TH);
+        DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.92f), X - 8, 72, FMath::Max(240.0f, TW) + 16, 58);
+        DrawText(Header, bDone ? FLinearColor(0.15f, 0.9f, 0.3f) : Accent, X, 80);
+        DrawText(Hint, FLinearColor::White, X, 104);
+        if (bDone)
+        {
+            GetTextSize(Hint, TW, TH, nullptr, 2.0f);
+            const float BannerX = (Canvas->ClipX - TW) * 0.5f;
+            const float BannerY = Canvas->ClipY * 0.25f;
+            DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.94f), BannerX - 20, BannerY - 12, TW + 40, TH + 24);
+            DrawText(Hint, FLinearColor(0.15f, 0.95f, 0.45f), BannerX, BannerY, nullptr, 2.0f);
+        }
     }
     const float CenterX = Canvas->ClipX * 0.5f;
     const float CenterY = Canvas->ClipY * 0.5f;

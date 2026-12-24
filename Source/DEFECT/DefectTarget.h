@@ -21,6 +21,7 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Defect")
     virtual bool TryCapture();
 
+    UFUNCTION(BlueprintCallable, Category="Defect")
     bool ApplyWeakening();
     virtual bool CanBeCaptured() const;
     bool IsCaptured() const { return bIsCaptured; }
