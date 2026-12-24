@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="550" viewBox="0 0 700 550">
+<title>DEFECT — Сектор 02, контур питания</title>
+<desc>Распределительный зал, охраняемый узел A, технический узел B, энергоячейка и шлюз, требующий два узла.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#dde8f5"/></marker></defs>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#e1e9f2}.head{font-size:23px;font-weight:700}.sub{font-size:13px;fill:#a6b5c7}.zone{font-size:15px;font-weight:600}.small{font-size:11px}.legend{font-size:13px}</style><rect width="700" height="550" rx="12" fill="#17212e"/>
+<text x="28" y="37" class="head">DEFECT — СЕКТОР 02</text><text x="28" y="59" class="sub">Контур питания · A и B можно активировать в любом порядке</text>
+<rect x="130" y="247.20000000000002" width="96" height="57.6" rx="3" fill="#31435a" stroke="#8395aa" stroke-width="1.5"/>
+<rect x="226" y="220" width="208" height="112" rx="3" fill="#253c56" stroke="#6c98d5" stroke-width="1.5"/>
+<rect x="242" y="92" width="176" height="128" rx="3" fill="#593c28" stroke="#d99a43" stroke-width="1.5"/>
+<rect x="242" y="332" width="176" height="128" rx="3" fill="#1e4c50" stroke="#4ecec5" stroke-width="1.5"/>
+<rect x="434" y="244" width="128" height="64" rx="3" fill="#283f6b" stroke="#7ea9ee" stroke-width="1.5"/>
+<rect x="293.20000000000005" y="149.6" width="28.8" height="28.8" rx="3" fill="#a67b3d" stroke="#8395aa" stroke-width="1.5"/>
+<rect x="330" y="100" width="25.6" height="19.2" rx="3" fill="#a67b3d" stroke="#8395aa" stroke-width="1.5"/>
+<rect x="298" y="386.40000000000003" width="57.6" height="35.2" rx="3" fill="#207b83" stroke="#77e4df" stroke-width="1.5"/>
+<polyline points="154,276 282,276 330,276 330,196 378,196 386,124" fill="none" stroke="#ffc76b" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="330,276 330,348 274,348 274,380 288.4,404 353.84000000000003,404" fill="none" stroke="#60e4da" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="330,276 378,276 434,276 498,276 549.2,276" fill="none" stroke="#ddedf9" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="154" cy="276" r="5.8" fill="#e4efff" stroke="#14202e" stroke-width="1.5"/><text x="154" y="260.8" class="small" text-anchor="middle">Вход</text>
+<circle cx="262.8" cy="255.20000000000002" r="5.8" fill="#baa6ff" stroke="#14202e" stroke-width="1.5"/><text x="262.8" y="241.6" class="small" text-anchor="middle">Робот</text>
+<circle cx="282" cy="132" r="5.8" fill="#ef4b6f" stroke="#14202e" stroke-width="1.5"/><text x="282" y="118.4" class="small" text-anchor="middle">Охрана</text>
+<circle cx="386" cy="124" r="5.8" fill="#ff855b" stroke="#14202e" stroke-width="1.5"/><text x="386" y="110.4" class="small" text-anchor="middle">Узел A</text>
+<circle cx="278.8" cy="380" r="5.8" fill="#ffbe9c" stroke="#14202e" stroke-width="1.5"/><text x="278.8" y="366.40000000000003" class="small" text-anchor="middle">Разведчик</text>
+<circle cx="353.84000000000003" cy="404" r="5.8" fill="#64ede4" stroke="#14202e" stroke-width="1.5"/><text x="353.84000000000003" y="422.40000000000003" class="small" text-anchor="middle">Узел B</text>
+<circle cx="378" cy="276" r="5.8" fill="#8dffba" stroke="#14202e" stroke-width="1.5"/><text x="378" y="292" class="small" text-anchor="middle">Ячейка +40</text>
+<line x1="434" y1="260" x2="434" y2="292" stroke="#a6d8ff" stroke-width="5"/>
+<line x1="498" y1="250.4" x2="498" y2="301.6" stroke="#54aeff" stroke-width="5"/>
+<text x="434" y="238.4" class="small" text-anchor="middle">Шлюз 2/2</text><text x="498" y="321.6" class="small" text-anchor="middle">Поле</text><circle cx="549.2" cy="276" r="5.8" fill="#80ffac" stroke="#14202e" stroke-width="1.5"/><text x="549.2" y="261.6" class="small" text-anchor="middle">Выход</text>
+<text x="330" y="103.2" class="zone" text-anchor="middle">ВЕТКА A — ОХРАНА</text><text x="330" y="343.20000000000005" class="zone" text-anchor="middle">ВЕТКА B — СЕРВИС</text>
+<text x="330" y="235.20000000000002" class="zone" text-anchor="middle">РАСПРЕДЕЛИТЕЛЬНЫЙ ЗАЛ</text>
+<line x1="28" y1="495" x2="672" y2="495" stroke="#41516a"/><text x="28" y="521" class="legend">Вход → любая ветка → другая ветка → шлюз → поле → эвакуация</text></svg>

@@ -26,6 +26,8 @@ public:
     int32 GetMaxAllies() const { return MaxAllies; }
     UFUNCTION(BlueprintCallable, Category="Defect")
     bool TryCapture(ADefectTarget* Target);
+    UFUNCTION(BlueprintCallable, Category="Defect")
+    float RestoreEnergy(float Amount);
     void AdvanceTime(float DeltaSeconds);
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 

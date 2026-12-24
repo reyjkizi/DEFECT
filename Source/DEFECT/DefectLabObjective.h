@@ -7,6 +7,7 @@
 class ADEFECTCharacter;
 class ADefectTarget;
 class ADefectDoor;
+class ADefectPowerGrid;
 class UBoxComponent;
 
 UCLASS()
@@ -31,6 +32,8 @@ public:
     UFUNCTION(BlueprintPure, Category="Mission")
     bool IsComplete() const { return bComplete; }
 
+    const FString& GetMissionName() const { return MissionName; }
+
 private:
     UPROPERTY(VisibleAnywhere, Category="Mission")
     TObjectPtr<UBoxComponent> ExitZone;
@@ -40,6 +43,12 @@ private:
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
     TObjectPtr<ADefectTarget> ServicePanel;
+
+    UPROPERTY(EditInstanceOnly, Category="Mission")
+    TObjectPtr<ADefectPowerGrid> PowerGrid;
+
+    UPROPERTY(EditInstanceOnly, Category="Mission")
+    FString MissionName = TEXT("LAB TRIAL");
 
     UPROPERTY(VisibleInstanceOnly, Category="Mission")
     bool bComplete = false;

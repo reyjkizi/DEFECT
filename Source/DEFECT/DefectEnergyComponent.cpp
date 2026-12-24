@@ -102,6 +102,14 @@ bool UDefectEnergyComponent::TryCapture(ADefectTarget* Target)
     return true;
 }
 
+float UDefectEnergyComponent::RestoreEnergy(float Amount)
+{
+    if (!FMath::IsFinite(Amount) || Amount <= 0.0f) return 0.0f;
+    const float Before = CurrentEnergy;
+    CurrentEnergy = FMath::Min(CurrentEnergy + Amount, MaxEnergy);
+    return CurrentEnergy - Before;
+}
+
 void UDefectEnergyComponent::AdvanceTime(float DeltaSeconds)
 {
     DeltaSeconds = FMath::Max(DeltaSeconds, 0.0f);

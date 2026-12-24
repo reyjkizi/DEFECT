@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "DefectTarget.h"
 #include "DefectDoor.h"
+#include "DefectPowerGrid.h"
 #include "Components/BoxComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -64,6 +65,7 @@ int32 ADefectLabObjective::GetCompletedCount() const
         return 4;
     }
 
+    if (IsValid(PowerGrid)) return int32(bRobotResolved) + PowerGrid->GetPoweredCount();
     return int32(bRobotResolved) + int32(IsValid(FirstGate) && FirstGate->IsUnlocked())
         + int32(IsValid(ServicePanel) && ServicePanel->IsCaptured());
 }
@@ -77,6 +79,12 @@ FString ADefectLabObjective::GetObjectiveText() const
     if (!bRobotResolved)
     {
         return TEXT("Neutralize a robot: LMB weaken / finish, E capture");
+    }
+    if (IsValid(PowerGrid))
+    {
+        if (!PowerGrid->IsPowered())
+            return FString::Printf(TEXT("Restore power nodes   %d / 2"), PowerGrid->GetPoweredCount());
+        return TEXT("Disrupt the field and reach the EXIT");
     }
     if (!IsValid(FirstGate) || !FirstGate->IsUnlocked())
     {

@@ -121,7 +121,7 @@ void ADefectHUD::DrawHUD()
     if (const ADefectLabObjective* Objective = Mission.Get())
     {
         const int32 Seconds = FMath::FloorToInt(Objective->GetElapsedSeconds());
-        const FString Header = FString::Printf(TEXT("LAB TRIAL   %d / 4   %02d:%02d"), Objective->GetCompletedCount(), Seconds / 60, Seconds % 60);
+        const FString Header = FString::Printf(TEXT("%s   %d / 4   %02d:%02d"), *Objective->GetMissionName(), Objective->GetCompletedCount(), Seconds / 60, Seconds % 60);
         const FString Hint = Objective->GetObjectiveText();
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Hint, TW, TH);
