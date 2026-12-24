@@ -13,6 +13,9 @@ public:
     ADefectRobot();
     virtual void Tick(float DeltaSeconds) override;
     void AdvanceMovement(float DeltaSeconds, const AActor* FollowTarget);
+    int32 GetFollowSlot() const { return FollowSlot; }
+    void SetFollowSlot(int32 Slot);
+    FVector GetFollowGoal(const AActor& Leader) const;
 
 protected:
     virtual void BeginPlay() override;
@@ -20,4 +23,8 @@ protected:
 private:
     FVector PatrolOrigin = FVector::ZeroVector;
     bool bTowardPatrolEnd = true;
+    int32 FollowSlot = 0;
+    float RepathRemaining = 0.0f;
+    TArray<FVector> FollowPath;
+    int32 NextPathPoint = 1;
 };

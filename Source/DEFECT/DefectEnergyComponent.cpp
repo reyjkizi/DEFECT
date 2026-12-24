@@ -45,6 +45,11 @@ bool UDefectEnergyComponent::TryCapture(ADefectTarget* Target)
         {
             return !IsActiveAlly(Entry);
         });
+        const bool bLeftOccupied = CapturedAllies.ContainsByPredicate([](const TWeakObjectPtr<ADefectRobot>& Entry)
+        {
+            return Entry.IsValid() && Entry->GetFollowSlot() == 0;
+        });
+        Robot->SetFollowSlot(bLeftOccupied ? 1 : 0);
         CapturedAllies.Add(Robot);
     }
 

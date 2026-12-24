@@ -13,6 +13,7 @@ ADefectDoor::ADefectDoor()
     DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
     SetRootComponent(DoorMesh);
     DoorMesh->SetMobility(EComponentMobility::Movable);
+    DoorMesh->SetCanEverAffectNavigation(true);
     DoorMesh->SetCollisionProfileName(TEXT("BlockAllDynamic"));
     DoorMesh->SetRelativeScale3D(FVector(1.0, 2.0, 3.0));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));

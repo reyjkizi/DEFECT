@@ -38,17 +38,17 @@ bool FDefectRobotTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Captured robot approaches leader"), FVector::Dist2D(Robot->GetActorLocation(), Leader->GetActorLocation()) < Before);
         Robot->AdvanceMovement(10.0f, Leader);
         const FVector Stopped = Robot->GetActorLocation();
-        TestTrue(TEXT("Robot stops at safe follow distance"), FMath::IsNearlyEqual(FVector::Dist2D(Stopped, Leader->GetActorLocation()), 180.0, 0.5));
+        TestTrue(TEXT("Robot stops at assigned flank"), Stopped.Equals(FVector(-200, -140, 100), 0.5));
         Robot->AdvanceMovement(1.0f, Leader);
         TestTrue(TEXT("Robot does not crowd leader"), Robot->GetActorLocation().Equals(Stopped));
         Robot->AdvanceMovement(1.0f, nullptr);
         TestTrue(TEXT("No leader means no movement"), Robot->GetActorLocation().Equals(Stopped));
         Leader->SetActorLocation(FVector(-600, 0, 100));
-        ADefectTarget* Blocker = World->SpawnActor<ADefectTarget>(FVector(-100, 0, 100), FRotator::ZeroRotator);
+        ADefectTarget* Blocker = World->SpawnActor<ADefectTarget>(FVector(-450, -140, 100), FRotator::ZeroRotator);
         if (TestNotNull(TEXT("Obstacle"), Blocker))
         {
             Robot->AdvanceMovement(10.0f, Leader);
-            TestTrue(TEXT("Robot cannot pass through solid obstacle"), Robot->GetActorLocation().X > -100.0);
+            TestTrue(TEXT("Robot cannot pass through solid obstacle"), Robot->GetActorLocation().X > -450.0);
             TestTrue(TEXT("Robot still advances toward leader"), Robot->GetActorLocation().X < Stopped.X);
         }
     }
