@@ -27,4 +27,8 @@ private:
     float RepathRemaining = 0.0f;
     TArray<FVector> FollowPath;
     int32 NextPathPoint = 1;
+    bool bRecovering = false;
+    FVector RecoveryWaypoint = FVector::ZeroVector;
+    bool ChooseRecoveryWaypoint(const FHitResult& Hit, const FVector& Goal);
+    void MoveToward(const FVector& Waypoint, const FVector& Goal, float DeltaSeconds);
 };
