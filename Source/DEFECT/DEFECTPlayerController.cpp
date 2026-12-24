@@ -10,6 +10,7 @@
 #include "DEFECT.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 #include "DefectLabObjective.h"
+#include "DefectGameInstance.h"
 #include "DEFECTCharacter.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
@@ -52,6 +53,7 @@ void ADEFECTPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::N, IE_Pressed, this, &ADEFECTPlayerController::ContinueTrial).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ADEFECTPlayerController::RestartTrial).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::X, IE_Pressed, this, &ADEFECTPlayerController::ExitTrial).bExecuteWhenPaused = true;
 
@@ -108,11 +110,38 @@ void ADEFECTPlayerController::ToggleTrialPause()
     SetPause(!UGameplayStatics::IsGamePaused(this));
 }
 
+bool ADEFECTPlayerController::CanContinueTrial() const
+{
+    const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
+    if (!TrialCharacter || TrialCharacter->IsDefeated() || UDefectGameInstance::GetSectorNumber(this) != 1) return false;
+    const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
+        UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
+    return Mission && Mission->IsComplete();
+}
+
+void ADEFECTPlayerController::ContinueTrial()
+{
+    if (!CanContinueTrial()) return;
+    UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
+        UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
+    if (!Session || !Mission || !Session->SavePlayer(Cast<ADEFECTCharacter>(GetPawn()), Mission->GetElapsedSeconds())) return;
+    SetPause(false);
+    UGameplayStatics::OpenLevel(this, FName(UDefectGameInstance::SecondMap));
+}
+
 void ADEFECTPlayerController::RestartTrial()
 {
     if (!CanLeaveTrial()) return;
+    FName Map(*UGameplayStatics::GetCurrentLevelName(this, true));
+    if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+    {
+        if (UDefectGameInstance::GetSectorNumber(this) == 2 && Session->HasPreviousSector())
+            Map = FName(UDefectGameInstance::FirstMap);
+        Session->ResetCampaign();
+    }
     SetPause(false);
-    UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+    UGameplayStatics::OpenLevel(this, Map);
 }
 
 void ADEFECTPlayerController::ExitTrial()

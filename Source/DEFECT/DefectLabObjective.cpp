@@ -1,4 +1,5 @@
 #include "DefectLabObjective.h"
+#include "DefectGameInstance.h"
 #include "DEFECTCharacter.h"
 #include "DefectRobot.h"
 #include "EngineUtils.h"
@@ -28,6 +29,9 @@ void ADefectLabObjective::BeginPlay()
 {
     Super::BeginPlay();
     TrialStartSeconds = GetWorld()->GetTimeSeconds();
+    if (UDefectGameInstance::GetSectorNumber(this) == 2)
+        if (const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+            PriorSectorSeconds = Session->GetPreviousSeconds();
     // Sector and training lab use placed robots; dynamic waves will register their spawns here later.
     for (TActorIterator<ADefectRobot> It(GetWorld()); It; ++It)
     {
@@ -40,7 +44,7 @@ void ADefectLabObjective::BeginPlay()
 
 float ADefectLabObjective::GetElapsedSeconds() const
 {
-    return bComplete ? CompletionSeconds : FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - TrialStartSeconds);
+    return bComplete ? CompletionSeconds : PriorSectorSeconds + FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - TrialStartSeconds);
 }
 
 ADEFECTCharacter* ADefectLabObjective::GetPlayerCharacter() const

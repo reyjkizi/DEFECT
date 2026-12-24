@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DEFECTCharacter.h"
+#include "DefectGameInstance.h"
 #include "DefectTarget.h"
 #include "DefectRobot.h"
 #include "DefectAllyRelay.h"
@@ -62,6 +63,11 @@ void ADEFECTCharacter::BeginPlay()
 {
     Super::BeginPlay();
     Health->OnDepleted.AddUObject(this, &ADEFECTCharacter::HandleDefeat);
+    if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+    {
+        if (UDefectGameInstance::GetSectorNumber(this) == 2) Session->RestorePlayer(this);
+        else Session->ResetCampaign();
+    }
 }
 
 bool ADEFECTCharacter::IsDefeated() const

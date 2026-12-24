@@ -35,6 +35,8 @@ public:
     float GetEnergy() const { return CurrentEnergy; }
     float GetMaxEnergy() const { return MaxEnergy; }
     float GetCooldownRemaining() const { return CooldownRemaining; }
+    float GetRegenDelayRemaining() const { return RegenDelayRemaining; }
+    void RestoreTravelState(float Energy, float Cooldown, float RegenDelaySeconds);
 
 private:
     static constexpr int32 MaxAllies = 2;

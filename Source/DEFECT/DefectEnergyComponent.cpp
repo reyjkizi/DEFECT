@@ -110,6 +110,13 @@ float UDefectEnergyComponent::RestoreEnergy(float Amount)
     return CurrentEnergy - Before;
 }
 
+void UDefectEnergyComponent::RestoreTravelState(float Energy, float Cooldown, float RegenDelaySeconds)
+{
+    CurrentEnergy = FMath::Clamp(Energy, 0.0f, MaxEnergy);
+    CooldownRemaining = FMath::Clamp(Cooldown, 0.0f, CooldownDuration);
+    RegenDelayRemaining = FMath::Clamp(RegenDelaySeconds, 0.0f, RegenDelay);
+}
+
 void UDefectEnergyComponent::AdvanceTime(float DeltaSeconds)
 {
     DeltaSeconds = FMath::Max(DeltaSeconds, 0.0f);

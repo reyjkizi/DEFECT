@@ -23,6 +23,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Health")
     float GetMaxHealth() const { return MaxHealth; }
 
+    void RestoreTravelHealth(float Amount);
     bool IsDepleted() const { return CurrentHealth <= 0.0f; }
     bool WasRecentlyDamaged() const;
 

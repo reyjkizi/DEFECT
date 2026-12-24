@@ -11,6 +11,12 @@ bool UDefectHealthComponent::ApplyDamage(float Amount)
     return true;
 }
 
+void UDefectHealthComponent::RestoreTravelHealth(float Amount)
+{
+    if (FMath::IsFinite(Amount) && Amount > 0.0f)
+        CurrentHealth = FMath::Min(Amount, MaxHealth);
+}
+
 bool UDefectHealthComponent::WasRecentlyDamaged() const
 {
     return GetWorld() && GetWorld()->GetTimeSeconds() - LastDamageTime < 0.25f;

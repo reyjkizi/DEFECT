@@ -53,6 +53,7 @@ private:
     UPROPERTY(VisibleInstanceOnly, Category="Mission")
     bool bComplete = false;
 
+    float PriorSectorSeconds = 0.0f;
     float TrialStartSeconds = 0.0f;
     float CompletionSeconds = 0.0f;
 

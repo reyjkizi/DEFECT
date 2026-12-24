@@ -9,6 +9,7 @@
 #include "DefectTimedSwitch.h"
 #include "Engine/Canvas.h"
 #include "DefectLabObjective.h"
+#include "DefectGameInstance.h"
 #include "Kismet/GameplayStatics.h"
 
 void ADefectHUD::BeginPlay()
@@ -29,6 +30,9 @@ void ADefectHUD::DrawHUD()
     const UDefectHealthComponent* Health = Character->GetHealth();
     const bool bDefeated = Character->IsDefeated();
     const bool bComplete = Mission.IsValid() && Mission->IsComplete();
+    const int32 Sector = UDefectGameInstance::GetSectorNumber(this);
+    const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    const bool bCampaignFinal = Sector == 2 && Session && Session->HasPreviousSector();
     if (bDefeated || bComplete || UGameplayStatics::IsGamePaused(this))
     {
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.85f), 0, 0, Canvas->ClipX, Canvas->ClipY);
@@ -48,9 +52,17 @@ void ADefectHUD::DrawHUD()
         else if (bComplete)
         {
             const int32 Seconds = FMath::FloorToInt(Mission->GetElapsedSeconds());
-            Centered(TEXT("TRIAL COMPLETE"), Middle - 92, 2.0f, FLinearColor(0.15f, 0.95f, 0.45f));
-            Centered(FString::Printf(TEXT("4 / 4 OBJECTIVES   |   TIME %02d:%02d"), Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
-            Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 18, 1.0f);
+            Centered(Sector == 1 ? TEXT("SECTOR 01 CLEAR") : bCampaignFinal ? TEXT("MISSION COMPLETE") : TEXT("TRIAL COMPLETE"),
+                Middle - 92, 2.0f, FLinearColor(0.15f, 0.95f, 0.45f));
+            Centered(FString::Printf(TEXT("%d / %d OBJECTIVES   |   TIME %02d:%02d"),
+                bCampaignFinal ? 8 : 4, bCampaignFinal ? 8 : 4, Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
+            if (Sector == 1)
+            {
+                Centered(TEXT("N   CONTINUE TO POWER CIRCUIT"), Middle + 18, 1.2f, FLinearColor(0.15f, 0.95f, 0.8f));
+                Centered(TEXT("ALLIES REMAIN IN THIS SECTOR"), Middle + 50, 0.9f);
+                Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 78, 1.0f);
+            }
+            else Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 18, 1.0f);
         }
         else
         {
@@ -121,7 +133,10 @@ void ADefectHUD::DrawHUD()
     if (const ADefectLabObjective* Objective = Mission.Get())
     {
         const int32 Seconds = FMath::FloorToInt(Objective->GetElapsedSeconds());
-        const FString Header = FString::Printf(TEXT("%s   %d / 4   %02d:%02d"), *Objective->GetMissionName(), Objective->GetCompletedCount(), Seconds / 60, Seconds % 60);
+        const FString Header = FString::Printf(TEXT("%s   %d / %d   %02d:%02d"),
+            Sector == 1 ? TEXT("SECTOR 01") : *Objective->GetMissionName(),
+            Objective->GetCompletedCount() + (bCampaignFinal ? 4 : 0),
+            bCampaignFinal ? 8 : 4, Seconds / 60, Seconds % 60);
         const FString Hint = Objective->GetObjectiveText();
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Hint, TW, TH);

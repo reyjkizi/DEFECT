@@ -31,6 +31,12 @@ public:
     void RestartTrial();
 
     UFUNCTION(BlueprintCallable, Category="Trial")
+    void ContinueTrial();
+
+    UFUNCTION(BlueprintPure, Category="Trial")
+    bool CanContinueTrial() const;
+
+    UFUNCTION(BlueprintCallable, Category="Trial")
     void ExitTrial();
 
     UFUNCTION(BlueprintPure, Category="Trial")

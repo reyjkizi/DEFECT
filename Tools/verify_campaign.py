@@ -1,0 +1,123 @@
+"""Play both maps through the same controller used by the player; verify resource/time transfer and restart."""
+import time,unreal
+FIRST="/Game/Defect/Maps/Lvl_Sector01"
+levels=unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+editor=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+target_cls=unreal.load_class(None,"/Script/DEFECT.DefectTarget")
+mission_cls=unreal.load_class(None,"/Script/DEFECT.DefectLabObjective")
+door_cls=unreal.load_class(None,"/Script/DEFECT.DefectDoor")
+if not levels.load_level(FIRST):raise RuntimeError("Could not load first sector")
+unreal.EditorPythonScripting.set_keep_python_script_alive(True)
+levels.editor_request_begin_play()
+state=0;deadline=time.monotonic()+150;start=time.monotonic()
+def check(ok,msg):
+    if not ok:raise RuntimeError(msg)
+def finish(ok,msg):
+    global state
+    (unreal.log if ok else unreal.log_error)(("DEFECT_CAMPAIGN_PIE_VERIFIED: " if ok else "DEFECT_CAMPAIGN_PIE_FAILED: ")+msg)
+    levels.editor_request_end_play();state=99
+def sweep(actor,x,y,z=105):
+    actor.set_actor_location(unreal.Vector(x,y,z),True,False)
+    p=actor.get_actor_location()
+    check(abs(p.x-x)<5 and abs(p.y-y)<5,f"blocked at {p} toward {x},{y}")
+def setup(world):
+    global pawn,pc,energy,health,mission,targets,doors
+    pawn=unreal.GameplayStatics.get_player_pawn(world,0)
+    pc=unreal.GameplayStatics.get_player_controller(world,0)
+    if not pawn or not pc:return False
+    missions=unreal.GameplayStatics.get_all_actors_of_class(world,mission_cls)
+    if not missions:return False
+    mission=missions[0]
+    energy=pawn.get_editor_property("implant_energy")
+    health=pawn.get_editor_property("health")
+    targets={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,target_cls)}
+    doors={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
+    return True
+def tick(dt):
+    global state,start,old_energy,old_health,old_time,pawn,pc,energy,health,mission,targets,doors
+    try:
+        if state==99:
+            if not levels.is_in_play_in_editor():
+                unreal.unregister_slate_post_tick_callback(handle)
+                unreal.EditorPythonScripting.set_keep_python_script_alive(False)
+            return
+        if time.monotonic()>deadline:raise RuntimeError(f"timeout stage {state}")
+        world=editor.get_game_world()
+        if not world:return
+        name=unreal.GameplayStatics.get_current_level_name(world,True)
+        if state==0:
+            if not setup(world):return
+            check(hasattr(pc,"continue_trial"),"continue action missing")
+            check(not pc.can_continue_trial(),"continue allowed before objective")
+            pc.continue_trial()
+            check(name=="Lvl_Sector01" and not mission.is_complete(),"premature transition")
+            check(mission.get_completed_count()==0,"initial objectives")
+            robot=targets["SectorRecruit"]
+            check(robot.apply_weakening() and robot.apply_weakening() and energy.try_capture(robot),"recruit")
+            robot.set_holding_position(True)
+            state=1
+        elif state==1 and energy.try_capture(targets["SectorTerminal"]):
+            state=2
+        elif state==2 and energy.try_capture(targets["SectorScout"]):
+            scout=targets["SectorScout"]
+            sweep(scout,1280,-200,42);sweep(scout,1280,-400,42);sweep(scout,1550,-400,42)
+            scout.set_actor_rotation(unreal.Rotator(0,0,0),True)
+            check(scout.try_activate_panel(),"service panel")
+            state=3
+        elif state==3 and mission.get_completed_count()==3 and doors["MaintenanceGate"].get_editor_property("open"):
+            if energy.try_capture(targets["SectorFieldSwitch"]):
+                # Existing sector route tests verify collision and normal input; here isolate travel behavior.
+                pawn.set_actor_location(unreal.Vector(4380,700,105),False,True)
+                check(health.apply_damage(25),"damage before travel")
+                state=4
+        elif state==4 and mission.is_complete():
+            check(pc.can_continue_trial(),"exit did not enable transition")
+            old_energy=energy.get_energy();old_health=health.get_health();old_time=mission.get_elapsed_seconds()
+            check(old_energy<90 and 0<old_health<100 and old_time>0,"meaningful state not established")
+            start=time.monotonic();state=5
+        elif state==5 and time.monotonic()-start>1:
+            check(abs(mission.get_elapsed_seconds()-old_time)<0.01,"paused transition added time")
+            pc.continue_trial()
+            state=6;start=time.monotonic()
+        elif state==6 and name=="Lvl_Sector02_Power":
+            if not setup(world):return
+            check(abs(health.get_health()-old_health)<0.01,"health reset")
+            check(abs(energy.get_energy()-old_energy)<2,"energy reset")
+            check(energy.get_ally_count()==0,"old actor references survived travel")
+            check(old_time<=mission.get_elapsed_seconds()<old_time+3,"timer reset or doubled")
+            check(not pc.can_continue_trial(),"second sector is not a transition")
+            check(mission.get_completed_count()==0,"second sector not fresh")
+            unreal.log(f"DEFECT_CAMPAIGN_TRANSFER: HP {old_health}, energy {old_energy}, time {old_time}")
+            robot=targets["PowerRecruit"]
+            check(robot.apply_weakening() and robot.apply_weakening(),"second recruit weakened")
+            state=7
+        elif state==7:
+            if energy.try_capture(targets["PowerRecruit"]):
+                targets["PowerRecruit"].set_holding_position(True)
+                pawn.set_actor_location(unreal.Vector(300,0,105),False,True)
+                state=8
+        elif state==8 and energy.try_capture(targets["PowerNodeA"]):
+            state=9
+        elif state==9 and energy.try_capture(targets["PowerScout"]):
+            scout=targets["PowerScout"]
+            sweep(scout,-280,650,42);sweep(scout,-280,800,42);sweep(scout,0,800,42)
+            scout.set_actor_rotation(unreal.Rotator(0,0,0),True)
+            check(scout.try_activate_panel(),"second panel")
+            state=10
+        elif state==10 and mission.get_completed_count()==3 and doors["PowerGate"].get_editor_property("open"):
+            if energy.try_capture(targets["PowerFieldSwitch"]):
+                pawn.set_actor_location(unreal.Vector(1370,0,105),False,True)
+                state=11
+        elif state==11 and mission.is_complete():
+            check(mission.get_completed_count()==4 and not pawn.is_defeated(),"final outcome")
+            total=mission.get_elapsed_seconds()
+            check(total>old_time,"final timer omitted second sector")
+            unreal.log(f"DEFECT_CAMPAIGN_TOTAL: {total}")
+            pc.restart_trial();state=12
+        elif state==12 and name=="Lvl_Sector01":
+            if not setup(world):return
+            check(health.get_health()==100 and energy.get_energy()==100,"restart did not reset resources")
+            check(mission.get_completed_count()==0 and mission.get_elapsed_seconds()<3,"restart did not reset mission/time")
+            finish(True,"Sector01 -> Sector02, health/energy/time carry, final result and restart")
+    except Exception as ex:finish(False,repr(ex))
+handle=unreal.register_slate_post_tick_callback(tick)
