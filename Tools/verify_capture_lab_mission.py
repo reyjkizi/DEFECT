@@ -46,7 +46,7 @@ def tick(dt):
             scout = targets["CaptureScout"]
             energy = pawn.get_editor_property("implant_energy")
             check(mission.get_completed_count() == 0 and not mission.is_complete(), "initial progress")
-            check("Recruit a robot" in mission.get_objective_text(), "initial hint")
+            check("Neutralize a robot" in mission.get_objective_text(), "initial hint")
             pawn.set_actor_location(unreal.Vector(1640,0,105),False,True)
             state = 1
             deadline = time.monotonic()+1

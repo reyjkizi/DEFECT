@@ -1,6 +1,7 @@
 #include "DefectLabObjective.h"
 #include "DEFECTCharacter.h"
-#include "DefectEnergyComponent.h"
+#include "DefectRobot.h"
+#include "EngineUtils.h"
 #include "DefectTarget.h"
 #include "DefectDoor.h"
 #include "Components/BoxComponent.h"
@@ -26,6 +27,14 @@ void ADefectLabObjective::BeginPlay()
 {
     Super::BeginPlay();
     TrialStartSeconds = GetWorld()->GetTimeSeconds();
+    // Sector and training lab use placed robots; dynamic waves will register their spawns here later.
+    for (TActorIterator<ADefectRobot> It(GetWorld()); It; ++It)
+    {
+        ADefectRobot* Robot = *It;
+        if (Robot->IsCaptured()) MarkRobotResolved();
+        Robot->OnCaptured.AddUObject(this, &ADefectLabObjective::MarkRobotResolved);
+        Robot->OnDestroyed.AddDynamic(this, &ADefectLabObjective::MarkRobotDestroyed);
+    }
 }
 
 float ADefectLabObjective::GetElapsedSeconds() const
@@ -38,11 +47,14 @@ ADEFECTCharacter* ADefectLabObjective::GetPlayerCharacter() const
     return Cast<ADEFECTCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 }
 
-bool ADefectLabObjective::HasAlly() const
+void ADefectLabObjective::MarkRobotResolved()
 {
-    const ADEFECTCharacter* Character = GetPlayerCharacter();
-    const UDefectEnergyComponent* Energy = Character ? Character->GetImplantEnergy() : nullptr;
-    return Energy && Energy->GetAllyCount() > 0;
+    bRobotResolved = true;
+}
+
+void ADefectLabObjective::MarkRobotDestroyed(AActor* DestroyedActor)
+{
+    MarkRobotResolved();
 }
 
 int32 ADefectLabObjective::GetCompletedCount() const
@@ -52,7 +64,7 @@ int32 ADefectLabObjective::GetCompletedCount() const
         return 4;
     }
 
-    return int32(HasAlly()) + int32(IsValid(FirstGate) && FirstGate->IsUnlocked())
+    return int32(bRobotResolved) + int32(IsValid(FirstGate) && FirstGate->IsUnlocked())
         + int32(IsValid(ServicePanel) && ServicePanel->IsCaptured());
 }
 
@@ -62,9 +74,9 @@ FString ADefectLabObjective::GetObjectiveText() const
     {
         return TEXT("TRIAL COMPLETE");
     }
-    if (!HasAlly())
+    if (!bRobotResolved)
     {
-        return TEXT("Recruit a robot: LMB weaken, E capture");
+        return TEXT("Neutralize a robot: LMB weaken / finish, E capture");
     }
     if (!IsValid(FirstGate) || !FirstGate->IsUnlocked())
     {

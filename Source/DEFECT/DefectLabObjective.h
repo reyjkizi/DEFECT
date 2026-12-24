@@ -48,5 +48,10 @@ private:
     float CompletionSeconds = 0.0f;
 
     ADEFECTCharacter* GetPlayerCharacter() const;
-    bool HasAlly() const;
+    // A resolved encounter remains resolved even if the ally is later dismantled.
+    bool bRobotResolved = false;
+    void MarkRobotResolved();
+
+    UFUNCTION()
+    void MarkRobotDestroyed(AActor* DestroyedActor);
 };

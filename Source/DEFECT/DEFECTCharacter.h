@@ -90,6 +90,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Input")
     void RecallAllies();
+
+    UFUNCTION(BlueprintCallable, Category="Input")
+    void ReleaseAimedAlly();
     bool StartScoutControl(ADefectScout* Scout);
     void ReturnFromScout();
     ADefectScout* GetControlledScout() const;

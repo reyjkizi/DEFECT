@@ -35,6 +35,7 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual FLinearColor GetProtectedColor() const override;
+    virtual bool AllowsDestructionByPulse() const override { return true; }
 
 private:
     friend class ADefectAllyRelay;

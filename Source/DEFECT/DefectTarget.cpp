@@ -66,17 +66,24 @@ void ADefectTarget::UpdateVisuals()
 
 bool ADefectTarget::ApplyWeakening()
 {
-    if (bIsCaptured || bScoutOnly || !bRequiresWeakening || CanBeCaptured())
+    if (IsActorBeingDestroyed() || bIsCaptured || bScoutOnly || !bRequiresWeakening || Integrity <= 0 || (CanBeCaptured() && !AllowsDestructionByPulse()))
     {
         return false;
     }
 
+    const int32 PreviousIntegrity = Integrity;
     Integrity = FMath::Max(Integrity - 30, 0);
+    if (Integrity == 0 && AllowsDestructionByPulse())
+    {
+        if (Destroy()) return true;
+        Integrity = PreviousIntegrity;
+        return false;
+    }
     UpdateVisuals();
     return true;
 }
 
 bool ADefectTarget::CanBeCaptured() const
 {
-    return !bIsCaptured && !bScoutOnly && (!bRequiresWeakening || Integrity <= 40);
+    return !IsActorBeingDestroyed() && Integrity > 0 && !bIsCaptured && !bScoutOnly && (!bRequiresWeakening || Integrity <= 40);
 }

@@ -15,10 +15,14 @@ class DEFECT_API UDefectEnergyComponent : public UActorComponent
 public:
     UDefectEnergyComponent();
     bool CanCapture() const;
+    UFUNCTION(BlueprintPure, Category="Defect")
     int32 GetAllyCount() const;
     bool OwnsAlly(const ADefectRobot* Robot) const;
     ADefectRobot* FindNearestAlly(const FVector& Location) const;
     void RecallAllies();
+
+    UFUNCTION(BlueprintCallable, Category="Defect")
+    bool ReleaseAlly(ADefectRobot* Robot);
     int32 GetMaxAllies() const { return MaxAllies; }
     UFUNCTION(BlueprintCallable, Category="Defect")
     bool TryCapture(ADefectTarget* Target);

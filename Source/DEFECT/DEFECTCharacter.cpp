@@ -89,6 +89,7 @@ void ADEFECTCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ADEFECTCharacter::ReturnFromScout);
     PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &ADEFECTCharacter::CommandAlly);
     PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &ADEFECTCharacter::RecallAllies);
+    PlayerInputComponent->BindKey(EKeys::T, IE_Pressed, this, &ADEFECTCharacter::ReleaseAimedAlly);
     // Prototype pulse, not a weapon system.
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ADEFECTCharacter::WeakenInput);
 
@@ -259,6 +260,15 @@ void ADEFECTCharacter::CommandAlly()
 void ADEFECTCharacter::RecallAllies()
 {
     if (!IsDefeated() && ImplantEnergy) ImplantEnergy->RecallAllies();
+}
+
+void ADEFECTCharacter::ReleaseAimedAlly()
+{
+    if (IsDefeated() || GetControlledScout() || !ImplantEnergy) return;
+    if (ADefectRobot* Robot = Cast<ADefectRobot>(GetAimedActor()))
+    {
+        ImplantEnergy->ReleaseAlly(Robot);
+    }
 }
 
 void ADEFECTCharacter::CaptureInput()

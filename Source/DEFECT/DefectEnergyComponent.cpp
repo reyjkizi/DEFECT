@@ -64,6 +64,16 @@ void UDefectEnergyComponent::RecallAllies()
     }
 }
 
+bool UDefectEnergyComponent::ReleaseAlly(ADefectRobot* Robot)
+{
+    if (!OwnsAlly(Robot) || !Robot->Destroy()) return false;
+    CapturedAllies.RemoveAll([](const TWeakObjectPtr<ADefectRobot>& Entry)
+    {
+        return !IsActiveAlly(Entry);
+    });
+    return true;
+}
+
 bool UDefectEnergyComponent::TryCapture(ADefectTarget* Target)
 {
     if (!CanCapture() || !IsValid(Target)) return false;

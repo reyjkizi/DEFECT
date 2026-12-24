@@ -58,7 +58,7 @@ void ADefectHUD::DrawHUD()
             Centered(TEXT("ESC / P   RESUME     |     R   RESTART     |     X   EXIT"), Middle - 26, 1.0f);
             Centered(TEXT("WASD MOVE  |  MOUSE LOOK  |  SPACE JUMP"), Middle + 24, 1.0f);
             Centered(TEXT("LMB WEAKEN  |  E CAPTURE / INTERACT  |  Q RETURN"), Middle + 48, 1.0f);
-            Centered(TEXT("F ALLY COMMAND  |  G RECALL ALLIES"), Middle + 72, 1.0f);
+            Centered(TEXT("F ALLY COMMAND  |  G RECALL  |  T DISMANTLE ALLY"), Middle + 72, 1.0f);
         }
         return;
     }
@@ -109,7 +109,7 @@ void ADefectHUD::DrawHUD()
     const bool bAlliesFull = AllyCount >= Energy->GetMaxAllies();
     DrawText(FString::Printf(TEXT("ALLIES  %d / %d"), AllyCount, Energy->GetMaxAllies()),
         bAlliesFull ? FLinearColor(1.0f, 0.63f, 0.18f) : FLinearColor::White, X, Y + 60);
-    if (AllyCount > 0) DrawText(TEXT("G  RECALL ALLIES"), FLinearColor::White, X, Y + 80);
+    if (AllyCount > 0) DrawText(TEXT("G RECALL  |  T DISMANTLE"), FLinearColor::White, X, Y + 80);
     if (const ADefectTimedSwitch* Switch = Character->GetActiveInterference())
     {
         const FString Timer = Switch->GetRemainingTime() > 0.0f
@@ -194,6 +194,7 @@ void ADefectHUD::DrawHUD()
                 TargetStatus = Robot->IsHoldingPosition() ? TEXT("ALLY HOLDING  |  F FOLLOW")
                     : Robot->GetAssignedRelay() ? TEXT("ALLY EN ROUTE  |  F HOLD")
                     : TEXT("ALLY FOLLOWING  |  F HOLD");
+                if (Energy->OwnsAlly(Robot)) TargetStatus += TEXT("  |  T DISMANTLE");
             }
             else TargetStatus = TEXT("CAPTURED");
             TargetColor = FLinearColor(0.15f, 0.9f, 0.3f);
@@ -205,12 +206,22 @@ void ADefectHUD::DrawHUD()
         }
         else if (bRobot && bAlliesFull)
         {
-            TargetStatus = TEXT("ALLY LIMIT REACHED");
+            TargetStatus = FString::Printf(TEXT("LIMIT %d/%d  |  %d%%  |  LMB %s"),
+                AllyCount, Energy->GetMaxAllies(), Target->GetIntegrity(), Target->GetIntegrity() <= 30 ? TEXT("FINISH") : TEXT("DAMAGE"));
             TargetColor = FLinearColor(1.0f, 0.63f, 0.18f);
         }
         else
         {
-            TargetStatus = bHostile ? TEXT("HOSTILE WEAKENED  |  E CAPTURE") : (Target->RequiresWeakening() ? TEXT("WEAKENED  |  E CAPTURE") : TEXT("UNPROTECTED  |  E CAPTURE"));
+            if (bRobot)
+            {
+                TargetStatus = FString::Printf(TEXT("%s  %d%%  |  E CAPTURE  |  LMB %s"),
+                    bHostile ? TEXT("HOSTILE") : TEXT("WEAKENED"), Target->GetIntegrity(),
+                    Target->GetIntegrity() <= 30 ? TEXT("FINISH") : TEXT("DAMAGE"));
+            }
+            else
+            {
+                TargetStatus = Target->RequiresWeakening() ? TEXT("WEAKENED  |  E CAPTURE") : TEXT("UNPROTECTED  |  E CAPTURE");
+            }
             TargetColor = Accent;
         }
         float TextWidth = 0.0f, TextHeight = 0.0f;
