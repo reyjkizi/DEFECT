@@ -16,7 +16,7 @@
 <polyline points="330,276 330,348 274,348 274,380 288.4,404 353.84000000000003,404" fill="none" stroke="#60e4da" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <polyline points="330,276 378,276 434,276 498,276 549.2,276" fill="none" stroke="#ddedf9" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <circle cx="154" cy="276" r="5.8" fill="#e4efff" stroke="#14202e" stroke-width="1.5"/><text x="154" y="260.8" class="small" text-anchor="middle">Вход</text>
-<circle cx="262.8" cy="255.20000000000002" r="5.8" fill="#baa6ff" stroke="#14202e" stroke-width="1.5"/><text x="262.8" y="241.6" class="small" text-anchor="middle">Робот</text>
+<circle cx="262.8" cy="255.20000000000002" r="5.8" fill="#e34d70" stroke="#14202e" stroke-width="1.5"/><text x="262.8" y="241.6" class="small" text-anchor="middle">Робот</text>
 <circle cx="282" cy="132" r="5.8" fill="#ef4b6f" stroke="#14202e" stroke-width="1.5"/><text x="282" y="118.4" class="small" text-anchor="middle">Охрана</text>
 <circle cx="386" cy="124" r="5.8" fill="#ff855b" stroke="#14202e" stroke-width="1.5"/><text x="386" y="110.4" class="small" text-anchor="middle">Узел A</text>
 <circle cx="278.8" cy="380" r="5.8" fill="#ffbe9c" stroke="#14202e" stroke-width="1.5"/><text x="278.8" y="366.40000000000003" class="small" text-anchor="middle">Разведчик</text>

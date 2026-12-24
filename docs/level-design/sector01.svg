@@ -33,9 +33,9 @@
 <polyline points="925.2,320.2 948.2,285.6" fill="none" stroke="#63e1f2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
 <polyline points="925.2,320.2 948.2,354.8" fill="none" stroke="#f4b255" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
 <circle cx="54.8" cy="230.6" r="5" fill="#e4eaf3" stroke="#17202d" stroke-width="1.6"/><text x="54.8" y="222.6" class="tiny" text-anchor="middle">Старт</text>
-<circle cx="157.2" cy="213.96" r="5" fill="#b0a5ff" stroke="#17202d" stroke-width="1.6"/>
+<circle cx="157.2" cy="213.96" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="273.68" cy="279.24" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
-<circle cx="227.6" cy="284.36" r="5" fill="#b0a5ff" stroke="#17202d" stroke-width="1.6"/>
+<circle cx="227.6" cy="284.36" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="176.4" cy="96.2" r="5" fill="#6df3a0" stroke="#17202d" stroke-width="1.6"/><text x="176.4" y="88.2" class="tiny" text-anchor="middle">+40</text>
 <circle cx="330" cy="185.8" r="5" fill="#63e1f2" stroke="#17202d" stroke-width="1.6"/><text x="330" y="177.8" class="tiny" text-anchor="middle">F</text>
 <circle cx="332.56" cy="281.8" r="5" fill="#ff7655" stroke="#17202d" stroke-width="1.6"/><text x="332.56" y="273.8" class="tiny" text-anchor="middle">E</text>
@@ -44,7 +44,7 @@
 <circle cx="464.40000000000003" cy="272.84000000000003" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="733.2" cy="343.24" r="5" fill="#ffc558" stroke="#17202d" stroke-width="1.6"/><text x="733.2" y="335.24" class="tiny" text-anchor="middle">E</text>
 <circle cx="913.6800000000001" cy="357.96" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
-<circle cx="893.2" cy="272.20000000000005" r="5" fill="#b0a5ff" stroke="#17202d" stroke-width="1.6"/>
+<circle cx="893.2" cy="272.20000000000005" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="948.24" cy="285.64" r="5" fill="#63e1f2" stroke="#17202d" stroke-width="1.6"/><text x="948.24" y="277.64" class="tiny" text-anchor="middle">F</text>
 <circle cx="948.24" cy="354.76" r="5" fill="#ff7655" stroke="#17202d" stroke-width="1.6"/><text x="948.24" y="346.76" class="tiny" text-anchor="middle">E</text>
 <circle cx="1021.2" cy="320.20000000000005" r="5" fill="#6df3a0" stroke="#17202d" stroke-width="1.6"/>
@@ -58,7 +58,7 @@
 <text x="1011.6" y="313" class="zone" text-anchor="middle">Выход</text>
 <line x1="34" y1="412" x2="1066" y2="412" stroke="#39475a"/>
 <circle cx="43" cy="436" r="5" fill="#e34d70"/><text x="55" y="440" class="legend">Охрана</text>
-<circle cx="164" cy="436" r="5" fill="#b0a5ff"/><text x="176" y="440" class="legend">Робот</text>
+<circle cx="164" cy="436" r="5" fill="#e34d70"/><text x="176" y="440" class="legend">Робот</text>
 <circle cx="275" cy="436" r="5" fill="#6df3a0"/><text x="287" y="440" class="legend">Ячейка</text>
 <line x1="390" y1="436" x2="418" y2="436" stroke="#63e1f2" stroke-width="3" stroke-dasharray="5 3"/><text x="430" y="440" class="legend">Союзник F</text>
 <line x1="555" y1="436" x2="583" y2="436" stroke="#f4b255" stroke-width="3" stroke-dasharray="5 3"/><text x="595" y="440" class="legend">Терминал E</text>

@@ -49,6 +49,7 @@ def tick(dt):
         if time.monotonic()>deadline:raise RuntimeError(f"timeout stage={state}: {last}")
         world=editor.get_game_world()
         if not world:return
+        if state!=0 and pawn.is_defeated():raise RuntimeError(f"player defeated at stage {state}")
         if state==0:
             pawn=unreal.GameplayStatics.get_player_pawn(world,0)
             pc=unreal.GameplayStatics.get_player_controller(world,0)
@@ -84,6 +85,9 @@ def tick(dt):
             sweep(pawn,-500,-350);sweep(pawn,-400,-300);sweep(pawn,550,-300)
             state=1;start=time.monotonic()
         elif state==1 and time.monotonic()-start>.55:
+            # With all robots hostile, neutralize the remaining security threats before stopping to interact.
+            for name in ("SectorGuard","SectorReserve"):
+                for i in range(4):check(targets[name].apply_weakening(),"security threat neutralization")
             if MODE=="relay":
                 aim_at(pawn,pc,relay,5)
                 state=2;start=time.monotonic()
@@ -116,6 +120,7 @@ def tick(dt):
                 else:
                     check(terminal.get_editor_property("is_captured") and not relay.is_activated(),"ordinary route failed")
                 sweep(pawn,820,0);sweep(pawn,1050,0)
+                for i in range(4):check(targets["MaintenanceGuard"].apply_weakening(),"maintenance threat neutralization")
                 sweep(pawn,1050,-400);sweep(pawn,1270,-400)
                 pawn.set_actor_location(unreal.Vector(1520,-400,105),True,False)
                 check(pawn.get_actor_location().x<1370,"body entered low channel")
@@ -150,6 +155,17 @@ def tick(dt):
             check(not mission.is_complete(),"old exit still completes mission")
             guard=targets["CheckpointGuard"]
             for i in range(4):check(guard.apply_weakening(),"checkpoint guard not neutralized")
+            if MODE=="relay":
+                for i in range(4):check(checkpoint_robot.apply_weakening(),"checkpoint threat neutralization")
+                state=27
+            else:
+                check(checkpoint_robot.apply_weakening() and checkpoint_robot.apply_weakening(),"checkpoint recruit weakening")
+                state=26
+        elif state==26:
+            # Wait at the safe side of the checkpoint, not beside an attacking robot.
+            if energy.try_capture(checkpoint_robot):
+                state=27
+        elif state==27:
             sweep(pawn,4600,700);sweep(pawn,4600,420);sweep(pawn,5350,420);sweep(pawn,5350,700)
             pawn.set_actor_location(unreal.Vector(6100,700,105),True,False)
             check(pawn.get_actor_location().x<5800,"checkpoint door not blocking")
@@ -163,11 +179,10 @@ def tick(dt):
             if MODE=="relay":
                 if energy.try_capture(checkpoint_terminal):
                     state=24;start=time.monotonic()
-            elif energy.get_energy()>=40:
-                check(checkpoint_robot.apply_weakening() and checkpoint_robot.apply_weakening(),"new recruit weakening")
-                if energy.try_capture(checkpoint_robot):
-                    aim_at(pawn,pc,checkpoint_relay,5)
-                    state=23;start=time.monotonic()
+            else:
+                check(not checkpoint_robot.is_hostile(),"checkpoint robot was not captured")
+                aim_at(pawn,pc,checkpoint_relay,5)
+                state=23;start=time.monotonic()
         elif state==23 and time.monotonic()-start>.35:
             check(pawn.get_aimed_relay()==checkpoint_relay,"checkpoint relay not aimed")
             before=energy.get_energy()
