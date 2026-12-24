@@ -71,8 +71,14 @@ bool ADefectTarget::ApplyWeakening()
         return false;
     }
 
+    return ApplyIntegrityDamage(30);
+}
+
+bool ADefectTarget::ApplyIntegrityDamage(int32 Amount)
+{
+    if (Amount <= 0 || IsActorBeingDestroyed() || Integrity <= 0) return false;
     const int32 PreviousIntegrity = Integrity;
-    Integrity = FMath::Max(Integrity - 30, 0);
+    Integrity = FMath::Max(Integrity - Amount, 0);
     if (Integrity == 0 && AllowsDestructionByPulse())
     {
         if (Destroy()) return true;

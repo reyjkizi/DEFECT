@@ -47,11 +47,11 @@ def tick(dt):
             enemy=targets["MaintenanceGuard"];reserve=targets["SectorReserve"]
             weaken(first);weaken(second);weaken(enemy);weaken(reserve)
             check(energy.try_capture(first),"first capture")
-            first.set_holding_position(True)
+            place(first,-1200,-90,100);first.set_holding_position(True)
             state=1;start=time.monotonic()
         elif state==1 and time.monotonic()-start>2.2:
             if energy.try_capture(second):
-                second.set_holding_position(True)
+                place(second,-1350,120,100);second.set_holding_position(True)
                 state=2;start=time.monotonic()
         elif state==2 and energy.get_energy()>=40 and time.monotonic()-start>2.2:
             before=energy.get_energy()

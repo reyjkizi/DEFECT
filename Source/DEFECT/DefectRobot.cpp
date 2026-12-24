@@ -3,6 +3,7 @@
 #include "DEFECTCharacter.h"
 #include "DefectHealthComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Components/SceneComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -36,7 +37,7 @@ void ADefectRobot::Tick(float DeltaSeconds)
 bool ADefectRobot::TryCapture()
 {
     if (!Super::TryCapture()) return false;
-    bChasing = false;
+    CombatTarget.Reset();
     ResetRoute();
     return true;
 }
@@ -73,6 +74,7 @@ bool ADefectRobot::SetHoldingPosition(bool bHold)
     if (!IsCaptured()) return false;
     bHoldingPosition = bHold;
     AssignedRelay.Reset();
+    CombatTarget.Reset();
     ResetRoute();
     return true;
 }
@@ -82,6 +84,7 @@ bool ADefectRobot::AssignRelay(ADefectAllyRelay* Relay)
     if (!IsCaptured() || !IsValid(Relay)) return false;
     bHoldingPosition = false;
     AssignedRelay = Relay;
+    CombatTarget.Reset();
     ResetRoute();
     return true;
 }
@@ -100,43 +103,115 @@ FVector ADefectRobot::GetFollowGoal(const AActor& Leader) const
     return Leader.GetActorLocation() - Forward * 200.0 + Right * (FollowSlot == 0 ? -140.0 : 140.0);
 }
 
-void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
+bool ADefectRobot::IsEngagingEnemy() const
 {
-    if (DeltaSeconds <= 0.0f || (IsCaptured() && bHoldingPosition)) return;
+    const ADefectRobot* Enemy = Cast<ADefectRobot>(CombatTarget.Get());
+    return IsCaptured() && IsValid(Enemy) && Enemy->IsHostile();
+}
+
+AActor* ADefectRobot::SelectCombatTarget(AActor* Leader) const
+{
+    if (!GetWorld() || (!IsHostile() && !IsCaptured())) return nullptr;
+    const bool bAlly = IsCaptured();
     const FVector Current = GetActorLocation();
-    FHitResult Hit;
+    if (bAlly && !bHoldingPosition &&
+        (!IsValid(Leader) || FVector::DistSquared2D(Current, Leader->GetActorLocation()) > FMath::Square(AllyLeashRange)))
+        return nullptr;
 
-    if (IsHostile())
+    auto IsOpponent = [&](AActor* Actor)
     {
-        AttackCooldown = FMath::Max(0.0f, AttackCooldown - DeltaSeconds);
-        ADEFECTCharacter* Player = Cast<ADEFECTCharacter>(FollowTarget);
-        const float Distance = Player ? FVector::Dist(Current, Player->GetActorLocation()) : TNumericLimits<float>::Max();
-        const bool bVisible = Player && !Player->IsDefeated() && Distance <= LoseRange && HasClearView(*Player);
-        if (!bChasing && bVisible && Distance <= DetectRange)
-        {
-            bChasing = true;
-            ResetRoute();
-        }
-        else if (bChasing && (!Player || Player->IsDefeated() || Distance > LoseRange))
-        {
-            bChasing = false;
-            PatrolOrigin = Current;
-            bTowardPatrolEnd = true;
-            ResetRoute();
-        }
+        if (!IsValid(Actor) || Actor == this || Actor->IsActorBeingDestroyed()) return false;
+        if (const ADefectRobot* Robot = Cast<ADefectRobot>(Actor))
+            return bAlly ? Robot->IsHostile() : Robot->IsCaptured();
+        const ADEFECTCharacter* Player = Cast<ADEFECTCharacter>(Actor);
+        return !bAlly && Player && Actor == Leader && !Player->IsDefeated();
+    };
 
-        if (bChasing && bVisible && Distance <= ContactRange)
+    AActor* Best = nullptr;
+    double BestDistance = TNumericLimits<double>::Max();
+    // Hostiles remember their current target through cover, but can switch to closer visible opponents.
+    if (!bAlly && IsOpponent(CombatTarget.Get()))
+    {
+        const double Distance = FVector::DistSquared2D(Current, CombatTarget->GetActorLocation());
+        if (Distance <= FMath::Square(LoseRange))
         {
-            if (AttackCooldown <= 0.0f && Player->GetHealth())
-            {
-                AttackCooldown = ContactInterval;
-                Player->GetHealth()->ApplyDamage(ContactDamage);
-            }
-            return;
+            Best = CombatTarget.Get();
+            BestDistance = Distance;
         }
     }
 
-    if (!IsCaptured() && !bChasing)
+    const float Range = bAlly ? (bHoldingPosition ? ContactRange : AllyEngageRange) : DetectRange;
+    auto Consider = [&](AActor* Actor)
+    {
+        if (!IsOpponent(Actor)) return;
+        const FVector Location = Actor->GetActorLocation();
+        const double Distance = FVector::DistSquared2D(Current, Location);
+        if (Distance >= BestDistance || Distance > FMath::Square(Range) ||
+            (bAlly && !bHoldingPosition && FVector::DistSquared2D(Location, Leader->GetActorLocation()) > FMath::Square(AllyLeashRange)) ||
+            !HasClearView(*Actor)) return;
+        Best = Actor;
+        BestDistance = Distance;
+    };
+
+    if (!bAlly) Consider(Leader);
+    for (TActorIterator<ADefectRobot> It(GetWorld()); It; ++It) Consider(*It);
+    return Best;
+}
+
+void ADefectRobot::SetCombatTarget(AActor* Target)
+{
+    if (CombatTarget.Get() == Target && !CombatTarget.IsStale()) return;
+    CombatTarget = Target;
+    ResetRoute();
+}
+
+bool ADefectRobot::AttackInRange(AActor* Target)
+{
+    if (!IsValid(Target) || Target->IsActorBeingDestroyed() ||
+        FVector::DistSquared(GetActorLocation(), Target->GetActorLocation()) > FMath::Square(ContactRange) ||
+        !HasClearView(*Target)) return false;
+
+    if (AttackCooldown <= 0.0f)
+    {
+        if (ADefectRobot* Robot = Cast<ADefectRobot>(Target))
+        {
+            // Internal combat damage can affect captured robots; player pulses still cannot.
+            if ((IsCaptured() && Robot->IsHostile()) || (IsHostile() && Robot->IsCaptured()))
+            {
+                if (Robot->ApplyIntegrityDamage(IsCaptured() ? AllyContactDamage : int32(ContactDamage)))
+                    AttackCooldown = ContactInterval;
+            }
+        }
+        else if (ADEFECTCharacter* Player = Cast<ADEFECTCharacter>(Target))
+        {
+            if (IsHostile() && Player->GetHealth() && Player->GetHealth()->ApplyDamage(ContactDamage))
+                AttackCooldown = ContactInterval;
+        }
+    }
+    return true;
+}
+
+void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
+{
+    if (DeltaSeconds <= 0.0f || IsActorBeingDestroyed()) return;
+    const FVector Current = GetActorLocation();
+    FHitResult Hit;
+    AttackCooldown = FMath::Max(0.0f, AttackCooldown - DeltaSeconds);
+
+    const ADefectAllyRelay* Relay = IsCaptured() ? GetAssignedRelay() : nullptr;
+    const bool bHadCombat = CombatTarget.IsValid() || CombatTarget.IsStale();
+    AActor* Opponent = Relay ? nullptr : SelectCombatTarget(FollowTarget);
+    SetCombatTarget(Opponent);
+    if (IsHostile() && bHadCombat && !Opponent)
+    {
+        PatrolOrigin = Current;
+        bTowardPatrolEnd = true;
+    }
+
+    if (Opponent && AttackInRange(Opponent)) return;
+    if (IsCaptured() && bHoldingPosition) return;
+
+    if (!IsCaptured() && !Opponent)
     {
         const FVector Goal = PatrolOrigin + FVector(bTowardPatrolEnd ? 120.0 : 0.0, 0.0, 0.0);
         const FVector Next = FMath::VInterpConstantTo(Current, Goal, DeltaSeconds, 60.0f);
@@ -148,9 +223,8 @@ void ADefectRobot::AdvanceMovement(float DeltaSeconds, AActor* FollowTarget)
         return;
     }
 
-    const ADefectAllyRelay* Relay = IsCaptured() ? GetAssignedRelay() : nullptr;
-    if (!Relay && !IsValid(FollowTarget)) return;
-    FVector Goal = Relay ? Relay->GetActorLocation() : (IsCaptured() ? GetFollowGoal(*FollowTarget) : FollowTarget->GetActorLocation());
+    if (!Relay && !Opponent && !IsValid(FollowTarget)) return;
+    FVector Goal = Relay ? Relay->GetActorLocation() : Opponent ? Opponent->GetActorLocation() : GetFollowGoal(*FollowTarget);
     if (Relay && FVector::DistSquared2D(Current, Goal) <= FMath::Square(48.0)) return;
     Goal.Z = Current.Z;
 

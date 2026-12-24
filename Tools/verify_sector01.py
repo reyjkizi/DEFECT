@@ -27,6 +27,13 @@ def finish(ok,message):
     (unreal.log if ok else unreal.log_error)(("DEFECT_SECTOR_PIE_VERIFIED: " if ok else "DEFECT_SECTOR_PIE_FAILED: ")+MODE+" | "+message)
     levels.editor_request_end_play()
     state=99
+def neutralize(world,label):
+    # An ally may already have weakened or destroyed this opponent.
+    for _ in range(4):
+        unit=next((a for a in unreal.GameplayStatics.get_all_actors_of_class(world,target_cls) if a.get_actor_label()==label),None)
+        if unit is None:return
+        check(unit.apply_weakening(),"failed to neutralize "+label)
+    check(not any(a.get_actor_label()==label for a in unreal.GameplayStatics.get_all_actors_of_class(world,target_cls)),"opponent survived: "+label)
 def route(world,a,b):
     p=unreal.NavigationSystemV1.find_path_to_location_synchronously(world,unreal.Vector(*a),unreal.Vector(*b))
     return p and p.is_valid() and not p.is_partial()
@@ -87,7 +94,7 @@ def tick(dt):
         elif state==1 and time.monotonic()-start>.55:
             # With all robots hostile, neutralize the remaining security threats before stopping to interact.
             for name in ("SectorGuard","SectorReserve"):
-                for i in range(4):check(targets[name].apply_weakening(),"security threat neutralization")
+                neutralize(world,name)
             if MODE=="relay":
                 aim_at(pawn,pc,relay,5)
                 state=2;start=time.monotonic()
@@ -120,7 +127,7 @@ def tick(dt):
                 else:
                     check(terminal.get_editor_property("is_captured") and not relay.is_activated(),"ordinary route failed")
                 sweep(pawn,820,0);sweep(pawn,1050,0)
-                for i in range(4):check(targets["MaintenanceGuard"].apply_weakening(),"maintenance threat neutralization")
+                neutralize(world,"MaintenanceGuard")
                 sweep(pawn,1050,-400);sweep(pawn,1270,-400)
                 pawn.set_actor_location(unreal.Vector(1520,-400,105),True,False)
                 check(pawn.get_actor_location().x<1370,"body entered low channel")
@@ -153,10 +160,9 @@ def tick(dt):
             elif time.monotonic()-start>12:raise RuntimeError("field energy did not recover")
         elif state==21 and time.monotonic()-start>.3:
             check(not mission.is_complete(),"old exit still completes mission")
-            guard=targets["CheckpointGuard"]
-            for i in range(4):check(guard.apply_weakening(),"checkpoint guard not neutralized")
+            neutralize(world,"CheckpointGuard")
             if MODE=="relay":
-                for i in range(4):check(checkpoint_robot.apply_weakening(),"checkpoint threat neutralization")
+                neutralize(world,"CheckpointRecruit")
                 state=27
             else:
                 check(checkpoint_robot.apply_weakening() and checkpoint_robot.apply_weakening(),"checkpoint recruit weakening")

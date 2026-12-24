@@ -26,6 +26,9 @@ public:
     bool IsHoldingPosition() const { return bHoldingPosition; }
 
     UFUNCTION(BlueprintPure, Category="Ally")
+    bool IsEngagingEnemy() const;
+
+    UFUNCTION(BlueprintPure, Category="Ally")
     ADefectAllyRelay* GetAssignedRelay() const;
 
     int32 GetFollowSlot() const { return FollowSlot; }
@@ -50,8 +53,14 @@ private:
     static constexpr float ContactRange = 135.0f;
     static constexpr float ContactDamage = 15.0f;
     static constexpr float ContactInterval = 1.25f;
-    bool bChasing = false;
+    static constexpr float AllyEngageRange = 450.0f;
+    static constexpr float AllyLeashRange = 650.0f;
+    static constexpr int32 AllyContactDamage = 30;
+    TWeakObjectPtr<AActor> CombatTarget;
     float AttackCooldown = 0.0f;
+    AActor* SelectCombatTarget(AActor* Leader) const;
+    void SetCombatTarget(AActor* Target);
+    bool AttackInRange(AActor* Target);
     bool HasClearView(const AActor& Target) const;
     void ResetRoute();
     FVector PatrolOrigin = FVector::ZeroVector;

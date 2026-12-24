@@ -208,7 +208,9 @@ void ADefectHUD::DrawHUD()
             {
                 TargetStatus = Robot->IsHoldingPosition() ? TEXT("ALLY HOLDING  |  F FOLLOW")
                     : Robot->GetAssignedRelay() ? TEXT("ALLY EN ROUTE  |  F HOLD")
+                    : Robot->IsEngagingEnemy() ? TEXT("ALLY ENGAGED  |  F HOLD")
                     : TEXT("ALLY FOLLOWING  |  F HOLD");
+                TargetStatus += FString::Printf(TEXT("  |  %d%%"), Robot->GetIntegrity());
                 if (Energy->OwnsAlly(Robot)) TargetStatus += TEXT("  |  T DISMANTLE");
             }
             else TargetStatus = TEXT("CAPTURED");
