@@ -39,6 +39,12 @@ bool FDefectCampaignTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Snapshot cannot be reapplied"),Session->RestorePlayer(To));
         To->GetImplantEnergy()->AdvanceTime(2.0f);
         TestEqual(TEXT("Normal regeneration resumes"),To->GetImplantEnergy()->GetEnergy(),70.0f);
+        TestTrue(TEXT("Second sector saves another snapshot"),Session->SavePlayer(To,71.0f));
+        TestFalse(TEXT("Pending snapshot cannot be overwritten"),Session->SavePlayer(From,72.0f));
+        TestEqual(TEXT("Cumulative seconds"),Session->GetPreviousSeconds(),71.0f);
+        TestTrue(TEXT("Second snapshot restores"),Session->RestorePlayer(From));
+        TestEqual(TEXT("Second snapshot health"),From->GetHealth()->GetHealth(),75.0f);
+        TestEqual(TEXT("Second snapshot energy"),From->GetImplantEnergy()->GetEnergy(),70.0f);
         Session->ResetCampaign();
         TestFalse(TEXT("Restart clears previous sector"),Session->HasPreviousSector());
         TestEqual(TEXT("Restart clears elapsed"),Session->GetPreviousSeconds(),0.0f);

@@ -29,9 +29,9 @@ void ADEFECTPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-    // Fade in only when the second sector was reached from the first, not when opened independently.
+    // Fade in after a campaign transfer, not when a sector is opened independently.
     if (const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
-        if (UDefectGameInstance::GetSectorNumber(this) == 2 && Session->HasPreviousSector())
+        if (UDefectGameInstance::GetSectorNumber(this) >= 2 && Session->HasPreviousSector())
             ArrivalFadeStart = FPlatformTime::Seconds();
 
 	
@@ -121,7 +121,10 @@ bool ADEFECTPlayerController::CanContinueTrial() const
 {
     if (bTransitionPending) return false;
     const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
-    if (!TrialCharacter || TrialCharacter->IsDefeated() || UDefectGameInstance::GetSectorNumber(this) != 1) return false;
+    const int32 Sector = UDefectGameInstance::GetSectorNumber(this);
+    const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    if (!TrialCharacter || TrialCharacter->IsDefeated() || !Session ||
+        !(Sector == 1 || (Sector == 2 && Session->HasPreviousSector()))) return false;
     const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
         UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
     return Mission && Mission->IsComplete();
@@ -159,7 +162,7 @@ void ADEFECTPlayerController::TickActor(float DeltaTime, ELevelTick TickType, FA
     {
         bTravelRequested = true;
         SetPause(false);
-        UGameplayStatics::OpenLevel(this, FName(UDefectGameInstance::SecondMap));
+        UGameplayStatics::OpenLevel(this, FName(UDefectGameInstance::GetSectorNumber(this) == 1 ? UDefectGameInstance::SecondMap : UDefectGameInstance::ThirdMap));
     }
 }
 
@@ -169,7 +172,7 @@ void ADEFECTPlayerController::RestartTrial()
     FName Map(*UGameplayStatics::GetCurrentLevelName(this, true));
     if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
     {
-        if (UDefectGameInstance::GetSectorNumber(this) == 2 && Session->HasPreviousSector())
+        if (UDefectGameInstance::GetSectorNumber(this) >= 2 && Session->HasPreviousSector())
             Map = FName(UDefectGameInstance::FirstMap);
         Session->ResetCampaign();
     }

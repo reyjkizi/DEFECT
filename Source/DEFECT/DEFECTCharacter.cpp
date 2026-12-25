@@ -65,7 +65,7 @@ void ADEFECTCharacter::BeginPlay()
     Health->OnDepleted.AddUObject(this, &ADEFECTCharacter::HandleDefeat);
     if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
     {
-        if (UDefectGameInstance::GetSectorNumber(this) == 2) Session->RestorePlayer(this);
+        if (UDefectGameInstance::GetSectorNumber(this) >= 2) Session->RestorePlayer(this);
         else Session->ResetCampaign();
     }
 }

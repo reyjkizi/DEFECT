@@ -1,4 +1,4 @@
-"""Play both maps through the same controller used by the player; verify resource/time transfer and restart."""
+"""Play all three maps through the same controller used by the player; verify resource/time transfer and restart."""
 import time,unreal
 FIRST="/Game/Defect/Maps/Lvl_Sector01"
 levels=unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -136,15 +136,45 @@ def tick(dt):
                 pawn.set_actor_location(unreal.Vector(1370,0,105),False,True)
                 state=11
         elif state==11 and mission.is_complete():
+            check(mission.get_completed_count()==4 and not pawn.is_defeated(),"second sector outcome")
+            old_time=mission.get_elapsed_seconds()
+            old_health=health.get_health();old_energy=energy.get_energy()
+            check(pc.is_transitioning() and not pc.can_leave_trial(),"second automatic transition")
+            start=time.monotonic();state=16
+        elif state==16:
+            if name=="Lvl_Sector03_Core":
+                if not setup(world):return
+                check(abs(health.get_health()-old_health)<.01,"third sector health reset")
+                check(abs(energy.get_energy()-old_energy)<2,"third sector energy reset")
+                check(old_time<=mission.get_elapsed_seconds()<old_time+3,"third sector timer reset")
+                check(energy.get_ally_count()==0 and mission.get_completed_count()==0,"new sector actor state")
+                check(not doors["CoreExitGate"].is_unlocked(),"premature final gate")
+                state=17
+            else:
+                check(abs(mission.get_elapsed_seconds()-old_time)<.01,"second fade changed time")
+                check(abs(energy.get_energy()-old_energy)<.01 and health.get_health()==old_health,"second fade changed resources")
+                if time.monotonic()-start>6:raise RuntimeError("second automatic travel failed")
+        elif state==17 and energy.try_capture(targets["CoreTerminal"]):
+            state=18
+        elif state==18 and doors["GuardBayNorth"].get_editor_property("open") and doors["GuardBaySouth"].get_editor_property("open"):
+            check(not doors["CoreExitGate"].is_unlocked(),"core alone opens final gate")
+            for label in ("CoreGuard01","CoreGuard02","CoreGuard03"):
+                for i in range(4):check(targets[label].apply_weakening(),"final guard")
+            state=19
+        elif state==19 and doors["CoreExitGate"].get_editor_property("open"):
+            pawn.set_actor_location(unreal.Vector(1430,0,105),False,True)
+            state=20
+        elif state==20 and mission.is_complete():
             check(mission.get_completed_count()==4 and not pawn.is_defeated(),"final outcome")
+            check(not pc.is_transitioning() and unreal.GameplayStatics.is_game_paused(world),"final pause")
             total=mission.get_elapsed_seconds()
-            check(total>old_time,"final timer omitted second sector")
+            check(total>old_time,"final timer omitted third sector")
             unreal.log(f"DEFECT_CAMPAIGN_TOTAL: {total}")
             pc.restart_trial();state=12
         elif state==12 and name=="Lvl_Sector01":
             if not setup(world):return
             check(health.get_health()==100 and energy.get_energy()==100,"restart did not reset resources")
             check(mission.get_completed_count()==0 and mission.get_elapsed_seconds()<3,"restart did not reset mission/time")
-            finish(True,"automatic Sector01 -> Sector02 without N, health/energy/time carry, final result and restart")
+            finish(True,"automatic Sector01 -> Sector02 -> Sector03, two resource/time transfers, core finale and restart")
     except Exception as ex:finish(False,repr(ex))
 handle=unreal.register_slate_post_tick_callback(tick)

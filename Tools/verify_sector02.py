@@ -123,6 +123,7 @@ def tick(dt):
         elif state==8 and time.monotonic()-start>.7:
             check(mission.is_complete() and mission.get_completed_count()==4,"mission not complete")
             check(not pawn.is_defeated() and cell.is_collected(),"successful state")
+            check(unreal.GameplayStatics.is_game_paused(world) and not pc.is_transitioning(),"standalone Sector02 must not travel to core")
             finish(True,"real energy cell, two independent nodes, closed gate, field, evacuation")
     except Exception as exc:finish(False,repr(exc))
 handle=unreal.register_slate_post_tick_callback(tick)

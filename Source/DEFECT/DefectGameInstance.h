@@ -15,16 +15,18 @@ class DEFECT_API UDefectGameInstance : public UGameInstance
 public:
     static constexpr const TCHAR* FirstMap = TEXT("/Game/Defect/Maps/Lvl_Sector01");
     static constexpr const TCHAR* SecondMap = TEXT("/Game/Defect/Maps/Lvl_Sector02_Power");
+    static constexpr const TCHAR* ThirdMap = TEXT("/Game/Defect/Maps/Lvl_Sector03_Core");
     static int32 GetSectorNumber(const UObject* Context);
 
     bool SavePlayer(const ADEFECTCharacter* Player, float ElapsedSeconds);
     bool RestorePlayer(ADEFECTCharacter* Player);
     void ResetCampaign();
-    bool HasPreviousSector() const { return bHasPreviousSector; }
+    bool HasPreviousSector() const { return PreviousSectorCount > 0; }
+    int32 GetPreviousSectorCount() const { return PreviousSectorCount; }
     float GetPreviousSeconds() const { return PreviousSeconds; }
 
 private:
-    bool bHasPreviousSector = false;
+    int32 PreviousSectorCount = 0;
     bool bPendingRestore = false;
     float PreviousSeconds = 0.0f;
     float Health = 100.0f;

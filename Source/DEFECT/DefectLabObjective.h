@@ -51,6 +51,9 @@ private:
     TObjectPtr<ADefectPowerGrid> PowerGrid;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
+    TObjectPtr<ADefectTarget> CoreTerminal;
+
+    UPROPERTY(EditInstanceOnly, Category="Mission")
     TObjectPtr<ADefectDoor> FinalGate;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
@@ -67,6 +70,7 @@ private:
     // A resolved encounter remains resolved even if the ally is later dismantled.
     bool bRobotResolved = false;
     void MarkRobotResolved();
+    int32 CountHostileRobots() const;
 
     UFUNCTION()
     void MarkRobotDestroyed(AActor* DestroyedActor);

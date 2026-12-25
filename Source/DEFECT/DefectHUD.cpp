@@ -29,7 +29,7 @@ void ADefectHUD::DrawHUD()
         {
             const float Alpha = PC->GetTransitionAlpha();
             DrawRect(FLinearColor(0, 0, 0, Alpha), 0, 0, Canvas->ClipX, Canvas->ClipY);
-            const FString Label = TEXT("TRANSFER  /  POWER CIRCUIT");
+            const FString Label = UDefectGameInstance::GetSectorNumber(this) == 1 ? TEXT("TRANSFER  /  POWER CIRCUIT") : TEXT("TRANSFER  /  CORE CHAMBER");
             float TW = 0.0f, TH = 0.0f;
             GetTextSize(Label, TW, TH, nullptr, 1.3f);
             DrawText(Label, FLinearColor(0.15f, 0.95f, 0.8f, Alpha), (Canvas->ClipX - TW)*0.5f,
@@ -53,7 +53,10 @@ void ADefectHUD::DrawHUD()
     const bool bComplete = Mission.IsValid() && Mission->IsComplete();
     const int32 Sector = UDefectGameInstance::GetSectorNumber(this);
     const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
-    const bool bCampaignFinal = Sector == 2 && Session && Session->HasPreviousSector();
+    const int32 PriorObjectives = Session ? 4 * Session->GetPreviousSectorCount() : 0;
+    const bool bCampaign = Sector == 1 || PriorObjectives > 0;
+    const bool bCampaignFinal = Sector == 3 && bCampaign;
+    const int32 TotalObjectives = bCampaign ? 12 : 4;
     if (bDefeated || bComplete || UGameplayStatics::IsGamePaused(this))
     {
         DrawRect(FLinearColor(0.015f, 0.025f, 0.035f, 0.85f), 0, 0, Canvas->ClipX, Canvas->ClipY);
@@ -76,7 +79,7 @@ void ADefectHUD::DrawHUD()
             Centered(Sector == 1 ? TEXT("SECTOR 01 CLEAR") : bCampaignFinal ? TEXT("MISSION COMPLETE") : TEXT("TRIAL COMPLETE"),
                 Middle - 92, 2.0f, FLinearColor(0.15f, 0.95f, 0.45f));
             Centered(FString::Printf(TEXT("%d / %d OBJECTIVES   |   TIME %02d:%02d"),
-                bCampaignFinal ? 8 : 4, bCampaignFinal ? 8 : 4, Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
+                4 + PriorObjectives, TotalObjectives, Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
             if (Sector == 1) Centered(TEXT("TRANSFER UNAVAILABLE"), Middle + 18, 1.2f);
             Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + (Sector == 1 ? 50 : 18), 1.0f);
         }
@@ -151,8 +154,8 @@ void ADefectHUD::DrawHUD()
         const int32 Seconds = FMath::FloorToInt(Objective->GetElapsedSeconds());
         const FString Header = FString::Printf(TEXT("%s   %d / %d   %02d:%02d"),
             Sector == 1 ? TEXT("SECTOR 01") : *Objective->GetMissionName(),
-            Objective->GetCompletedCount() + (bCampaignFinal ? 4 : 0),
-            bCampaignFinal ? 8 : 4, Seconds / 60, Seconds % 60);
+            Objective->GetCompletedCount() + PriorObjectives,
+            TotalObjectives, Seconds / 60, Seconds % 60);
         const FString Hint = Objective->GetObjectiveText();
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Hint, TW, TH);

@@ -30,10 +30,10 @@ void ADefectLabObjective::BeginPlay()
 {
     Super::BeginPlay();
     TrialStartSeconds = GetWorld()->GetTimeSeconds();
-    if (UDefectGameInstance::GetSectorNumber(this) == 2)
+    if (UDefectGameInstance::GetSectorNumber(this) >= 2)
         if (const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
             PriorSectorSeconds = Session->GetPreviousSeconds();
-    // Sector and training lab use placed robots; dynamic waves will register their spawns here later.
+    // Placed robots count as resolved when captured or destroyed.
     for (TActorIterator<ADefectRobot> It(GetWorld()); It; ++It)
     {
         ADefectRobot* Robot = *It;
@@ -63,6 +63,14 @@ void ADefectLabObjective::MarkRobotDestroyed(AActor* DestroyedActor)
     MarkRobotResolved();
 }
 
+int32 ADefectLabObjective::CountHostileRobots() const
+{
+    int32 Count = 0;
+    for (TActorIterator<ADefectRobot> It(GetWorld()); It; ++It)
+        if (IsValid(*It) && !It->IsActorBeingDestroyed() && It->IsHostile()) ++Count;
+    return Count;
+}
+
 int32 ADefectLabObjective::GetCompletedCount() const
 {
     if (bComplete)
@@ -70,6 +78,11 @@ int32 ADefectLabObjective::GetCompletedCount() const
         return 4;
     }
 
+    if (IsValid(CoreTerminal))
+    {
+        if (!CoreTerminal->IsCaptured()) return 0;
+        return CountHostileRobots() == 0 ? 3 : bRobotResolved ? 2 : 1;
+    }
     if (IsValid(PowerGrid)) return int32(bRobotResolved) + PowerGrid->GetPoweredCount();
     return int32(bRobotResolved) + int32(IsValid(FirstGate) && FirstGate->IsUnlocked())
         + int32(IsValid(ServicePanel) && ServicePanel->IsCaptured());
@@ -80,6 +93,13 @@ FString ADefectLabObjective::GetObjectiveText() const
     if (bComplete)
     {
         return TEXT("TRIAL COMPLETE");
+    }
+    if (IsValid(CoreTerminal))
+    {
+        if (!CoreTerminal->IsCaptured()) return TEXT("Disable the core terminal (E)");
+        const int32 Remaining = CountHostileRobots();
+        if (Remaining > 0) return FString::Printf(TEXT("ALARM | Neutralize guards: %d remaining"), Remaining);
+        return TEXT("CORE OFFLINE | Reach evacuation");
     }
     if (!bRobotResolved)
     {
@@ -107,6 +127,8 @@ FString ADefectLabObjective::GetObjectiveText() const
 void ADefectLabObjective::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (IsValid(CoreTerminal) && CoreTerminal->IsCaptured() && CountHostileRobots() == 0 && IsValid(FinalGate))
+        FinalGate->Open();
     const ADEFECTCharacter* Character = GetPlayerCharacter();
     if (!bComplete && Character && !Character->IsDefeated() && !Character->GetControlledScout()
         && GetCompletedCount() == 3
@@ -117,8 +139,7 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
         bComplete = true;
         SetActorTickEnabled(false);
         UGameplayStatics::SetGamePaused(this, true);
-        if (UDefectGameInstance::GetSectorNumber(this) == 1)
-            if (ADEFECTPlayerController* PC = Cast<ADEFECTPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+        if (ADEFECTPlayerController* PC = Cast<ADEFECTPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
                 PC->ContinueTrial();
     }
 }
