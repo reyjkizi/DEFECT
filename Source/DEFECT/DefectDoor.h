@@ -7,6 +7,8 @@
 class ADefectTarget;
 class UStaticMeshComponent;
 
+DECLARE_MULTICAST_DELEGATE(FOnDefectDoorUnlocked);
+
 UCLASS()
 class DEFECT_API ADefectDoor : public AActor
 {
@@ -14,6 +16,7 @@ class DEFECT_API ADefectDoor : public AActor
 
 public:
     ADefectDoor();
+    FOnDefectDoorUnlocked OnUnlocked;
     virtual void Tick(float DeltaSeconds) override;
     bool IsOpen() const { return bOpen; }
 

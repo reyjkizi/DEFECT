@@ -6,6 +6,7 @@ editor=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 target_cls=unreal.load_class(None,"/Script/DEFECT.DefectTarget")
 mission_cls=unreal.load_class(None,"/Script/DEFECT.DefectLabObjective")
 door_cls=unreal.load_class(None,"/Script/DEFECT.DefectDoor")
+relay_cls=unreal.load_class(None,"/Script/DEFECT.DefectAllyRelay")
 if not levels.load_level(FIRST):raise RuntimeError("Could not load first sector")
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)
 levels.editor_request_begin_play()
@@ -69,7 +70,18 @@ def tick(dt):
                 # Existing sector route tests verify collision and normal input; here isolate travel behavior.
                 pawn.set_actor_location(unreal.Vector(4380,700,105),False,True)
                 state=13
-        elif state==13 and energy.try_capture(targets["CheckpointTerminal"]):
+        elif state==13 and energy.get_energy()>=40:
+            for label in ("CheckpointGuard","CheckpointRecruit"):
+                for i in range(4):check(targets[label].apply_weakening(),"checkpoint threat")
+            pawn.set_actor_location(unreal.Vector(5350,700,105),False,True)
+            relay=next(a for a in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls) if a.get_actor_label()=="CheckpointRelay")
+            cam=pawn.get_component_by_class(unreal.CameraComponent)
+            pc.set_control_rotation(unreal.MathLibrary.find_look_at_rotation(cam.get_world_location(),relay.get_actor_location()))
+            state=15;start=time.monotonic()
+        elif state==15 and time.monotonic()-start>.35:
+            check(pawn.get_aimed_relay() is not None,"aimed checkpoint plate")
+            pawn.capture_input()
+            check(doors["CheckpointGate"].is_unlocked(),"paid E checkpoint")
             state=14
         elif state==14 and doors["CheckpointGate"].get_editor_property("open"):
             pawn.set_actor_location(unreal.Vector(6100,700,105),False,True)

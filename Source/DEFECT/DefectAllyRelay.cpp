@@ -29,6 +29,7 @@ ADefectAllyRelay::ADefectAllyRelay()
 void ADefectAllyRelay::BeginPlay()
 {
     Super::BeginPlay();
+    if (IsValid(Door)) Door->OnUnlocked.AddUObject(this, &ADefectAllyRelay::HandleDoorUnlocked);
     UpdateVisuals();
 }
 
@@ -76,10 +77,12 @@ bool ADefectAllyRelay::IsLinkedDoorUnlocked() const
 
 bool ADefectAllyRelay::TryEmergencyOverride(UDefectEnergyComponent* Energy)
 {
-    if (bActivated || HasAssignment() || !IsValid(Door) || Door->IsUnlocked() ||
-        !IsValid(Energy) || Energy->GetAllyCount() != 0) return false;
+    return IsValid(Energy) && Energy->GetAllyCount() == 0 && !HasAssignment() && TryManualOverride(Energy);
+}
 
-    // The emergency route uses the same energy/cooldown as a normal capture; ally commands remain free.
+bool ADefectAllyRelay::TryManualOverride(UDefectEnergyComponent* Energy)
+{
+    if (bActivated || !IsValid(Door) || Door->IsUnlocked() || !IsValid(Energy)) return false;
     if (!Energy->TrySpendOperation()) return false;
     ActivateRelay();
     return true;
@@ -89,6 +92,14 @@ void ADefectAllyRelay::ActivateRelay()
 {
     bActivated = true;
     Door->Open();
+    HandleDoorUnlocked();
+}
+
+void ADefectAllyRelay::HandleDoorUnlocked()
+{
+    // An external terminal or manual override makes an assigned robot unnecessary.
+    if (ADefectRobot* Robot = AssignedRobot.Get(); IsValid(Robot) && Robot->GetAssignedRelay() == this)
+        Robot->SetHoldingPosition(false);
     AssignedRobot.Reset();
     SetActorTickEnabled(false);
     UpdateVisuals();
@@ -96,9 +107,11 @@ void ADefectAllyRelay::ActivateRelay()
 
 void ADefectAllyRelay::UpdateVisuals()
 {
-    if (UMaterialInstanceDynamic* Material = RelayMesh->CreateDynamicMaterialInstance(0))
+    UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(RelayMesh->GetMaterial(0));
+    if (!Material) Material = RelayMesh->CreateDynamicMaterialInstance(0);
+    if (Material)
     {
-        const FLinearColor Color = bActivated ? FLinearColor(0.04f, 0.8f, 0.15f)
+        const FLinearColor Color = bActivated || IsLinkedDoorUnlocked() ? FLinearColor(0.04f, 0.8f, 0.15f)
             : (HasAssignment() ? FLinearColor(1.0f, 0.55f, 0.03f) : FLinearColor(0.03f, 0.65f, 0.85f));
         Material->SetVectorParameterValue(TEXT("Color"), Color);
     }

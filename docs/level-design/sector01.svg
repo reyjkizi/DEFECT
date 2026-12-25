@@ -31,7 +31,6 @@
 <polyline points="374.8,179.4 403.0,179.4 438.8,179.4 459.2,179.4" fill="none" stroke="#6defd7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
 <polyline points="374.8,179.4 403.0,211.4 492.6,211.4 492.6,230.6 624.4,230.6 624.4,320.2 816.4,320.2 829.2,320.2 829.2,284.4 925.2,284.4 925.2,320.2 1021.2,320.2" fill="none" stroke="#d4e3f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
 <polyline points="925.2,320.2 948.2,285.6" fill="none" stroke="#63e1f2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="925.2,320.2 948.2,354.8" fill="none" stroke="#f4b255" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
 <circle cx="54.8" cy="230.6" r="5" fill="#e4eaf3" stroke="#17202d" stroke-width="1.6"/><text x="54.8" y="222.6" class="tiny" text-anchor="middle">Старт</text>
 <circle cx="157.2" cy="213.96" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="273.68" cy="279.24" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
@@ -45,8 +44,7 @@
 <circle cx="733.2" cy="343.24" r="5" fill="#ffc558" stroke="#17202d" stroke-width="1.6"/><text x="733.2" y="335.24" class="tiny" text-anchor="middle">E</text>
 <circle cx="913.6800000000001" cy="357.96" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
 <circle cx="893.2" cy="272.20000000000005" r="5" fill="#e34d70" stroke="#17202d" stroke-width="1.6"/>
-<circle cx="948.24" cy="285.64" r="5" fill="#63e1f2" stroke="#17202d" stroke-width="1.6"/><text x="948.24" y="277.64" class="tiny" text-anchor="middle">F</text>
-<circle cx="948.24" cy="354.76" r="5" fill="#ff7655" stroke="#17202d" stroke-width="1.6"/><text x="948.24" y="346.76" class="tiny" text-anchor="middle">E</text>
+<circle cx="948.24" cy="285.64" r="5" fill="#63e1f2" stroke="#17202d" stroke-width="1.6"/><text x="948.24" y="277.64" class="tiny" text-anchor="middle">F/E</text>
 <circle cx="1021.2" cy="320.20000000000005" r="5" fill="#6df3a0" stroke="#17202d" stroke-width="1.6"/>
 <text x="83.6" y="219.56" class="zone" text-anchor="middle">Вход</text>
 <text x="240.4" y="165.8" class="zone" text-anchor="middle">Охрана</text>

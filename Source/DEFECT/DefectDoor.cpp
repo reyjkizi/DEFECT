@@ -44,6 +44,7 @@ void ADefectDoor::Open()
     bOpening = true;
     SetActorTickEnabled(true);
     UE_LOG(LogDEFECT, Display, TEXT("Door opening: %s"), *GetName());
+    OnUnlocked.Broadcast();
 }
 
 void ADefectDoor::Tick(float DeltaSeconds)

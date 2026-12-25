@@ -89,6 +89,9 @@ public:
     void CommandAlly();
 
     UFUNCTION(BlueprintCallable, Category="Input")
+    void CaptureInput();
+
+    UFUNCTION(BlueprintCallable, Category="Input")
     void RecallAllies();
 
     UFUNCTION(BlueprintCallable, Category="Input")
@@ -108,7 +111,6 @@ protected:
 	/** Called from Input Actions for looking input */
 	void LookInput(const FInputActionValue& Value);
 
-    void CaptureInput();
     void WeakenInput();
 
 	/** Handles aim inputs from either controls or UI interfaces */

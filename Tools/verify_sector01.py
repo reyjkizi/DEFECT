@@ -46,7 +46,7 @@ def aim_at(pawn,pc,target,offset=0):
     p=target.get_actor_location()
     pc.set_control_rotation(unreal.MathLibrary.find_look_at_rotation(cam.get_world_location(),unreal.Vector(p.x,p.y,p.z+offset)))
 def tick(dt):
-    global state,start,pawn,pc,targets,doors,relay,mission,energy,robot,scout,terminal,field,service_panel,last,last_report,cell,checkpoint_relay,checkpoint_robot,checkpoint_terminal
+    global state,start,pawn,pc,targets,doors,relay,mission,energy,robot,scout,terminal,field,service_panel,last,last_report,cell,checkpoint_relay,checkpoint_robot
     try:
         if state==99:
             if not levels.is_in_play_in_editor():
@@ -68,7 +68,8 @@ def tick(dt):
             relays={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls)}
             check("CheckpointGate" in doors and "CheckpointRelay" in relays and "CheckpointGuard" in targets,"DEFECT_EXPANSION_RED: checkpoint missing")
             relay=relays["SectorRelay"];checkpoint_relay=relays["CheckpointRelay"]
-            checkpoint_robot=targets["CheckpointRecruit"];checkpoint_terminal=targets["CheckpointTerminal"]
+            checkpoint_robot=targets["CheckpointRecruit"]
+            check("CheckpointTerminal" not in targets,"duplicate checkpoint terminal")
             cell=next((a for a in unreal.GameplayStatics.get_all_actors_of_class(world,cell_cls) if a.get_actor_label()=="SupplyCell"),None)
             check(cell is not None and not cell.is_collected(),"optional cell missing")
             check(targets["CheckpointGuard"].is_hostile(),"checkpoint guard not hostile")
@@ -180,10 +181,14 @@ def tick(dt):
         elif state==25 and time.monotonic()-start>.35:
             check(not mission.is_complete(),"closed final gate allowed completion")
             pawn.set_actor_location(unreal.Vector(5350,700,105),False,True)
+            aim_at(pawn,pc,checkpoint_relay,5)
             state=22;start=time.monotonic()
-        elif state==22:
+        elif state==22 and time.monotonic()-start>.35:
             if MODE=="relay":
-                if energy.try_capture(checkpoint_terminal):
+                check(pawn.get_aimed_relay()==checkpoint_relay,"checkpoint manual aim")
+                before=energy.get_energy();pawn.capture_input()
+                if checkpoint_relay.is_activated():
+                    check(abs(energy.get_energy()-(before-40))<.01,"checkpoint manual cost")
                     state=24;start=time.monotonic()
             else:
                 check(not checkpoint_robot.is_hostile(),"checkpoint robot was not captured")
@@ -197,7 +202,7 @@ def tick(dt):
             state=24;start=time.monotonic()
         elif state==24:
             if doors["CheckpointGate"].get_editor_property("open"):
-                check(checkpoint_terminal.get_editor_property("is_captured")==(MODE=="relay"),"checkpoint choice not respected")
+                check(checkpoint_relay.is_activated(),"checkpoint must be opened by its relay")
                 sweep(pawn,5700,700);sweep(pawn,6100,700)
                 state=8;start=time.monotonic()
             elif time.monotonic()-start>18:raise RuntimeError("checkpoint gate did not open")

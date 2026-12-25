@@ -8,6 +8,7 @@ robot_cls=unreal.load_class(None,"/Script/DEFECT.DefectRobot")
 target_cls=unreal.load_class(None,"/Script/DEFECT.DefectTarget")
 mission_cls=unreal.load_class(None,"/Script/DEFECT.DefectLabObjective")
 door_cls=unreal.load_class(None,"/Script/DEFECT.DefectDoor")
+relay_cls=unreal.load_class(None,"/Script/DEFECT.DefectAllyRelay")
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)
 levels.editor_request_begin_play()
 state=0
@@ -84,6 +85,7 @@ def tick(dt):
         elif state==5 and time.monotonic()-start>1:
             pawn=unreal.GameplayStatics.get_player_pawn(world,0)
             if not pawn or pawn==old_pawn:return
+            pc=unreal.GameplayStatics.get_player_controller(world,0)
             mission=unreal.GameplayStatics.get_all_actors_of_class(world,mission_cls)[0]
             targets=get_targets(world)
             doors={d.get_actor_label():d for d in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
@@ -105,10 +107,19 @@ def tick(dt):
             pawn.set_actor_location(unreal.Vector(4380,700,105),True,False)
             check(pawn.get_actor_location().x>4375,"field passage")
             check(not mission.is_complete(),"old exit must not complete")
-            for i in range(4):check(targets["CheckpointGuard"].apply_weakening(),"neutralize final guard")
-            check(targets["CheckpointTerminal"].try_capture(),"checkpoint accessible without ally")
+            for label in ("CheckpointGuard","CheckpointRecruit"):
+                for i in range(4):check(targets[label].apply_weakening(),"neutralize checkpoint threat")
+            place(pawn,5350,700,105)
+            relay=next(a for a in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls) if a.get_actor_label()=="CheckpointRelay")
+            cam=pawn.get_component_by_class(unreal.CameraComponent)
+            pc.set_control_rotation(unreal.MathLibrary.find_look_at_rotation(cam.get_world_location(),relay.get_actor_location()))
             state=8;start=time.monotonic()
-        elif state==8 and doors["CheckpointGate"].get_editor_property("open"):
+        elif state==8 and time.monotonic()-start>.35:
+            check(pawn.get_aimed_relay() is not None,"aimed checkpoint relay")
+            pawn.capture_input()
+            check(doors["CheckpointGate"].is_unlocked(),"checkpoint accessible without ally")
+            state=9
+        elif state==9 and doors["CheckpointGate"].get_editor_property("open"):
             place(pawn,5700,700,105)
             pawn.set_actor_location(unreal.Vector(6100,700,105),True,False)
             check(pawn.get_actor_location().x>6095,"evacuation passage")

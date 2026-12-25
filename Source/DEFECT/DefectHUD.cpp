@@ -168,10 +168,11 @@ void ADefectHUD::DrawHUD()
     const AActor* Aimed = Character->GetAimedActor();
     if (const ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
     {
-        const FString Prompt = Relay->IsActivated() || Relay->IsLinkedDoorUnlocked() ? TEXT("RELAY ACTIVE")
-            : Relay->HasAssignment() ? TEXT("ALLY EN ROUTE  |  G RECALL")
-            : AllyCount > 0 ? TEXT("ALLY RELAY  |  F SEND ALLY")
-            : Energy->CanCapture() ? TEXT("NO ALLIES  |  F OVERRIDE (40 ENERGY)")
+        const FString Manual = Energy->CanCapture() ? TEXT("E OVERRIDE (40 ENERGY)") : TEXT("E WAIT FOR ENERGY / COOLDOWN");
+        const FString Prompt = Relay->IsActivated() || Relay->IsLinkedDoorUnlocked() ? TEXT("GATE ALREADY OPEN")
+            : Relay->HasAssignment() ? FString(TEXT("ALLY EN ROUTE  |  G RECALL  |  ")) + Manual
+            : AllyCount > 0 ? FString(TEXT("F SEND ALLY  |  ")) + Manual
+            : Energy->CanCapture() ? TEXT("E / F OVERRIDE (40 ENERGY)")
             : TEXT("OVERRIDE  |  WAIT FOR 40 ENERGY / COOLDOWN");
         float TW = 0.0f, TH = 0.0f;
         GetTextSize(Prompt, TW, TH);

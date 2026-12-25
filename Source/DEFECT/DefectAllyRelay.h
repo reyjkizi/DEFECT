@@ -28,6 +28,7 @@ public:
     bool IsActivated() const { return bActivated; }
 
     bool TryEmergencyOverride(UDefectEnergyComponent* Energy);
+    bool TryManualOverride(UDefectEnergyComponent* Energy);
     bool IsLinkedDoorUnlocked() const;
 
 protected:
@@ -45,5 +46,6 @@ private:
 
     TWeakObjectPtr<ADefectRobot> AssignedRobot;
     void ActivateRelay();
+    void HandleDoorUnlocked();
     void UpdateVisuals();
 };

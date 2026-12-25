@@ -290,7 +290,13 @@ void ADEFECTCharacter::CaptureInput()
     }
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
-    ADefectTarget* Target = FindTargetAlongRay(GetWorld(), Start, End, this);
+    AActor* Aimed = FindActorAlongRay(GetWorld(), Start, End, this);
+    if (ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
+    {
+        Relay->TryManualOverride(ImplantEnergy);
+        return;
+    }
+    ADefectTarget* Target = Cast<ADefectTarget>(Aimed);
     if (ADefectScout* Scout = Cast<ADefectScout>(Target))
     {
         StartScoutControl(Scout);
