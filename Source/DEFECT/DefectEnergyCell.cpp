@@ -27,12 +27,21 @@ ADefectEnergyCell::ADefectEnergyCell()
     if (Cube.Succeeded()) CellMesh->SetStaticMesh(Cube.Object);
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (Material.Succeeded()) CellMesh->SetMaterial(0, Material.Object);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Model(TEXT("/Game/Defect/Art/Devices/SM_EnergyCell.SM_EnergyCell"));
+    CellModel = Model.Object;
 }
 
 void ADefectEnergyCell::BeginPlay()
 {
     Super::BeginPlay();
-    if (UMaterialInstanceDynamic* Material = CellMesh->CreateDynamicMaterialInstance(0))
+    if (CellModel)
+    {
+        CellMesh->EmptyOverrideMaterials();
+        CellMesh->SetStaticMesh(CellModel);
+        CellMesh->SetRelativeScale3D(FVector::OneVector);
+    }
+    const int32 Indicator = CellMesh->GetMaterialIndex(TEXT("M_DefectIndicator"));
+    if (UMaterialInstanceDynamic* Material = CellMesh->CreateDynamicMaterialInstance(Indicator == INDEX_NONE ? 0 : Indicator))
     {
         Material->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.05f, 0.95f, 0.55f));
     }

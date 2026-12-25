@@ -7,6 +7,7 @@
 class ADEFECTCharacter;
 class UBoxComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS()
 class DEFECT_API ADefectEnergyCell : public AActor
@@ -31,6 +32,8 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category="Energy")
     TObjectPtr<UStaticMeshComponent> CellMesh;
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> CellModel;
 
     UPROPERTY(VisibleInstanceOnly, Category="Energy")
     bool bCollected = false;

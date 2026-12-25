@@ -8,6 +8,7 @@ class ADefectDoor;
 class ADefectRobot;
 class UDefectEnergyComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS()
 class DEFECT_API ADefectAllyRelay : public AActor
@@ -37,6 +38,10 @@ protected:
 private:
     UPROPERTY(VisibleAnywhere, Category="Relay")
     TObjectPtr<UStaticMeshComponent> RelayMesh;
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> RelayModel;
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> RelayAppearance;
 
     UPROPERTY(EditInstanceOnly, Category="Relay")
     TObjectPtr<ADefectDoor> Door;

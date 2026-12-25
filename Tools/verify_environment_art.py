@@ -15,7 +15,7 @@ def snapshot():
     for a in actors.get_all_level_actors():
         label=a.get_actor_label()
         kind=a.get_class().get_name()
-        if label.startswith("ArtLamp_"):continue
+        if label.startswith("ArtLamp_") or label=="ArtCoreHousing":continue
         if not (kind.startswith("Defect") or "DEFECT" in kind or kind in ("StaticMeshActor","PlayerStart","PointLight","TextRenderActor","NavMeshBoundsVolume","PostProcessVolume")):continue
         mesh=[]
         for c in a.get_components_by_class(unreal.StaticMeshComponent):

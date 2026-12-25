@@ -24,11 +24,27 @@ ADefectAllyRelay::ADefectAllyRelay()
     if (Cube.Succeeded()) RelayMesh->SetStaticMesh(Cube.Object);
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (Material.Succeeded()) RelayMesh->SetMaterial(0, Material.Object);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Model(TEXT("/Game/Defect/Art/Devices/SM_Relay.SM_Relay"));
+    RelayModel = Model.Object;
 }
 
 void ADefectAllyRelay::BeginPlay()
 {
     Super::BeginPlay();
+    if (RelayModel)
+    {
+        RelayAppearance = NewObject<UStaticMeshComponent>(this, TEXT("RelayAppearance"));
+        RelayAppearance->SetupAttachment(RelayMesh);
+        RelayAppearance->SetStaticMesh(RelayModel);
+        RelayAppearance->SetRelativeScale3D(FVector(1.f / 1.6f, 1.f / 1.6f, 1.f / .12f));
+        RelayAppearance->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        RelayAppearance->SetGenerateOverlapEvents(false);
+        RelayAppearance->SetCanEverAffectNavigation(false);
+        AddInstanceComponent(RelayAppearance);
+        RelayAppearance->RegisterComponent();
+        RelayMesh->SetVisibility(false, false);
+        RelayMesh->SetHiddenInGame(true, false);
+    }
     if (IsValid(Door)) Door->OnUnlocked.AddUObject(this, &ADefectAllyRelay::HandleDoorUnlocked);
     UpdateVisuals();
 }
@@ -107,8 +123,11 @@ void ADefectAllyRelay::HandleDoorUnlocked()
 
 void ADefectAllyRelay::UpdateVisuals()
 {
-    UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(RelayMesh->GetMaterial(0));
-    if (!Material) Material = RelayMesh->CreateDynamicMaterialInstance(0);
+    UStaticMeshComponent* Visual = RelayAppearance ? RelayAppearance.Get() : RelayMesh.Get();
+    const int32 Slot = RelayAppearance ? Visual->GetMaterialIndex(TEXT("M_DefectIndicator")) : 0;
+    if (Slot == INDEX_NONE) return;
+    UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Visual->GetMaterial(Slot));
+    if (!Material) Material = Visual->CreateDynamicMaterialInstance(Slot);
     if (Material)
     {
         const FLinearColor Color = bActivated || IsLinkedDoorUnlocked() ? FLinearColor(0.04f, 0.8f, 0.15f)

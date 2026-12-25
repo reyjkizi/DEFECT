@@ -26,7 +26,7 @@ ADefectTimedSwitch::ADefectTimedSwitch()
 void ADefectTimedSwitch::BeginPlay()
 {
     Super::BeginPlay();
-    SetColor(this, FLinearColor(1.0f, 0.43f, 0.03f));
+    SetIndicatorColor(FLinearColor(1.0f, 0.43f, 0.03f));
     SetColor(Barrier, FLinearColor(0.025f, 0.22f, 0.9f));
 }
 
@@ -42,7 +42,7 @@ bool ADefectTimedSwitch::TryCapture()
     RemainingTime = 6.0f;
     Barrier->SetActorEnableCollision(false);
     Barrier->SetActorHiddenInGame(true);
-    SetColor(this, FLinearColor(0.03f, 0.65f, 0.15f));
+    SetIndicatorColor(FLinearColor(0.03f, 0.65f, 0.15f));
     SetActorTickEnabled(true);
     UE_LOG(LogDEFECT, Display, TEXT("Temporary interference started: %s"), *GetName());
     return true;
@@ -71,7 +71,7 @@ void ADefectTimedSwitch::Tick(float DeltaSeconds)
         Barrier->SetActorHiddenInGame(false);
     }
     bInterferenceActive = false;
-    SetColor(this, FLinearColor(1.0f, 0.43f, 0.03f));
+    SetIndicatorColor(FLinearColor(1.0f, 0.43f, 0.03f));
     SetActorTickEnabled(false);
     UE_LOG(LogDEFECT, Display, TEXT("Temporary interference ended: %s"), *GetName());
 }

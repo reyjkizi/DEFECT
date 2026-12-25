@@ -35,6 +35,7 @@ protected:
     bool ApplyIntegrityDamage(int32 Amount);
     void ConfigureAppearance(UStaticMeshComponent* Component, UStaticMesh* Mesh, const FVector& RelativeScale);
     UStaticMeshComponent* GetAppearanceMesh() const { return AppearanceMesh; }
+    void SetIndicatorColor(const FLinearColor& Color);
     virtual bool AllowsDestructionByPulse() const { return false; }
     virtual FLinearColor GetProtectedColor() const { return FLinearColor(0.45f, 0.06f, 0.7f); }
 
@@ -50,6 +51,14 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UStaticMeshComponent> AppearanceMesh;
+
+    // Hard references keep procedural art included in packaged builds.
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> TerminalModel;
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> ServicePanelModel;
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> FieldSwitchModel;
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
     bool bIsCaptured = false;

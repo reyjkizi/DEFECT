@@ -31,8 +31,23 @@ bool FDefectRelayManualTest::RunTest(const FString& Parameters)
         Door->DispatchBeginPlay(); OtherDoor->DispatchBeginPlay();
         Relay->DispatchBeginPlay(); Other->DispatchBeginPlay();
         OtherDoor->Open();
-        UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Other->GetRootComponent());
-        UMaterialInstanceDynamic* MI = Mesh ? Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(0)) : nullptr;
+        UStaticMeshComponent* Collision = Cast<UStaticMeshComponent>(Other->GetRootComponent());
+        TestTrue(TEXT("Original relay still blocks visibility traces"), Collision &&
+            Collision->GetCollisionEnabled() == ECollisionEnabled::QueryOnly &&
+            Collision->GetCollisionResponseToChannel(ECC_Visibility) == ECR_Block);
+        TestTrue(TEXT("Original collision mesh is hidden"), Collision && !Collision->IsVisible());
+        TArray<UStaticMeshComponent*> Meshes;
+        Other->GetComponents<UStaticMeshComponent>(Meshes);
+        UStaticMeshComponent* Visual = nullptr;
+        for (UStaticMeshComponent* Mesh : Meshes)
+        {
+            if (Mesh != Collision && Mesh->GetMaterialIndex(TEXT("M_DefectIndicator")) != INDEX_NONE)
+                Visual = Mesh;
+        }
+        TestTrue(TEXT("Relay visual is visible and noncolliding"), Visual && Visual->IsVisible() &&
+            Visual->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+        UMaterialInstanceDynamic* MI = Visual ? Cast<UMaterialInstanceDynamic>(
+            Visual->GetMaterial(Visual->GetMaterialIndex(TEXT("M_DefectIndicator")))) : nullptr;
         FLinearColor Color;
         if (TestNotNull(TEXT("Relay material"),MI))
         {
