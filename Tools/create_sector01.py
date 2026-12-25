@@ -112,11 +112,8 @@ spawn(cls("DefectRobot"),"SectorReserve",(350,-450,100)).set_editor_property("ho
 terminal=spawn(cls("DefectTarget"),"SectorTerminal",(720,400,90))
 gate=spawn(cls("DefectDoor"),"SecurityGate",(900,0,150))
 gate.set_editor_property("terminal",terminal)
-relay=spawn(cls("DefectAllyRelay"),"SectorRelay",(700,-350,6))
-relay.set_editor_property("door",gate)
-sign("GateSign",(838,0,265),"SECURITY GATE",(255,190,80),18)
+sign("GateSign",(838,0,265),"SECURITY GATE / TERMINAL",(255,190,80),18)
 sign("TerminalSign",(785,400,180),"TERMINAL / E",(255,180,90),17)
-sign("RelaySign",(760,-350,155),"F ALLY / E OVERRIDE",(80,235,255),18)
 sign("CoverSign",(-180,-150,195),"STAY OUT OF SIGHT",(255,195,100),14)
 light("SecurityLightA",(-600,0,275),(255,219,171),2600,1200)
 light("SecurityLightB",(350,0,275),(255,207,140),2600,1200)
@@ -196,8 +193,9 @@ pp.set_editor_property("settings",settings)
 
 mission=spawn(cls("DefectLabObjective"),"SectorObjective",(4380,700,105))
 mission.set_editor_property("first_gate",gate)
+mission.set_editor_property("first_gate_hint","Capture the security terminal (E)")
 mission.set_editor_property("service_panel",panel)
-check_links=[(gate,"terminal",terminal),(relay,"door",gate),(service_gate,"terminal",panel),
+check_links=[(gate,"terminal",terminal),(service_gate,"terminal",panel),
              (switch,"barrier",field),(mission,"first_gate",gate),(mission,"service_panel",panel)]
 if any(actor.get_editor_property(prop)!=value for actor,prop,value in check_links):
     raise RuntimeError("Required gameplay link missing")

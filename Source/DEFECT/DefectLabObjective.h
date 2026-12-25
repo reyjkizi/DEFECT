@@ -42,6 +42,9 @@ private:
     TObjectPtr<ADefectDoor> FirstGate;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")
+    FString FirstGateHint = TEXT("Open gate: terminal E or ally relay F");
+
+    UPROPERTY(EditInstanceOnly, Category="Mission")
     TObjectPtr<ADefectTarget> ServicePanel;
 
     UPROPERTY(EditInstanceOnly, Category="Mission")

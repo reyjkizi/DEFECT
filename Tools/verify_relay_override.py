@@ -1,4 +1,4 @@
-"""Complete Sector01 after destroying every ordinary robot, using real aimed F on both relays."""
+"""Complete Sector01 after destroying every ordinary robot, using actual E terminal and paid F on the sole relay."""
 import time,unreal
 levels=unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 editor=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -48,21 +48,23 @@ def tick(dt):
             targets={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,target_cls)}
             relays={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls)}
             doors={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
-            first=relays["SectorRelay"];second=relays["CheckpointRelay"]
+            check(set(relays)=={"CheckpointRelay"},"duplicate first relay")
+            first=targets["SectorTerminal"];second=relays["CheckpointRelay"]
             scout=targets["SectorScout"];field=targets["SectorFieldSwitch"]
             check(mission.get_completed_count()==1 and energy.get_ally_count()==0,"all robots gone")
             sweep(pawn,-400,0);sweep(pawn,-400,-300);sweep(pawn,550,-300)
+            sweep(pawn,780,-300);sweep(pawn,780,250)
             aim(pawn,pc,first);state=1;start=time.monotonic()
         elif state==1 and time.monotonic()-start>.4:
-            check(pawn.get_aimed_relay()==first,"aimed first relay")
-            before=energy.get_energy();pawn.command_ally()
-            check(first.is_activated() and doors["SecurityGate"].is_unlocked(),"no-robot F did not open the first gate")
-            check(abs(energy.get_energy()-(before-40))<.01,"emergency cost must be 40")
-            pawn.command_ally()
-            check(abs(energy.get_energy()-(before-40))<.01,"repeated activation spent energy")
+            check(mission.get_objective_text()=="Capture the security terminal (E)","first terminal hint")
+            before=energy.get_energy();pawn.capture_input()
+            check(first.get_editor_property("is_captured") and doors["SecurityGate"].is_unlocked(),"first terminal E")
+            check(abs(energy.get_energy()-(before-40))<.01,"terminal cost")
+            pawn.capture_input()
+            check(abs(energy.get_energy()-(before-40))<.01,"repeated terminal spent energy")
             state=2
         elif state==2 and doors["SecurityGate"].get_editor_property("open"):
-            sweep(pawn,820,-210);sweep(pawn,820,0);sweep(pawn,1050,0)
+            sweep(pawn,820,0);sweep(pawn,1050,0)
             sweep(pawn,1050,-400);state=3
         elif state==3 and energy.try_capture(scout):
             sweep(scout,1280,-200,42);sweep(scout,1280,-400,42);sweep(scout,1550,-400,42)
@@ -86,12 +88,14 @@ def tick(dt):
             if second.is_activated():
                 check(abs(energy.get_energy()-(before-40))<.01,"checkpoint override cost")
                 check(doors["CheckpointGate"].is_unlocked(),"checkpoint gate")
+                paid=energy.get_energy();pawn.command_ally()
+                check(energy.get_energy()==paid,"repeat F cost")
                 state=8
         elif state==8 and doors["CheckpointGate"].get_editor_property("open"):
             sweep(pawn,5700,700);sweep(pawn,6100,700);state=9;start=time.monotonic()
         elif state==9 and time.monotonic()-start>.65:
             check(mission.is_complete() and mission.get_completed_count()==4,"no-robot completion")
             check(energy.get_ally_count()==0 and not unreal.GameplayStatics.get_all_actors_of_class(world,robot_cls),"no robots restored")
-            finish(True,"all six robots destroyed, both aimed paid F overrides, cooldown/repeat checks, full mission")
+            finish(True,"all six robots destroyed, first E terminal, aimed paid F checkpoint, cooldown/repeat checks, full mission")
     except Exception as ex:finish(False,repr(ex))
 handle=unreal.register_slate_post_tick_callback(tick)

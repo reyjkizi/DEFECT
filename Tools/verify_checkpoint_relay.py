@@ -37,12 +37,10 @@ def tick(dt):
             check("CheckpointTerminal" not in targets,"checkpoint terminal duplicates the plate")
             relays={r.get_actor_label():r for r in unreal.GameplayStatics.get_all_actors_of_class(world,relay_cls)}
             doors={r.get_actor_label():r for r in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
-            first=relays["SectorRelay"];second=relays["CheckpointRelay"]
+            check(set(relays)=={"CheckpointRelay"},"first gate has a duplicate plate")
+            second=relays["CheckpointRelay"]
             check(targets["SectorTerminal"].try_capture(),"first gate terminal")
-            check(doors["SecurityGate"].is_unlocked() and not first.is_activated(),"first terminal alternative")
-            m=first.get_component_by_class(unreal.StaticMeshComponent).get_material(0)
-            c=m.get_vector_parameter_value("Color")
-            check(c.g>.75 and c.b<.30,"plate must turn green when terminal opens common gate")
+            check(doors["SecurityGate"].is_unlocked(),"first terminal opens its own door")
             robots={r.get_actor_label():r for r in unreal.GameplayStatics.get_all_actors_of_class(world,robot_cls)}
             ally=robots["SectorRecruit"]
             for name,robot in robots.items():
@@ -72,6 +70,6 @@ def tick(dt):
             unreal.SystemLibrary.execute_console_command(world,"Shot")
             state=3;start=time.monotonic()
         elif state==3 and doors["CheckpointGate"].get_editor_property("open"):
-            finish(True,"first terminal opens green plate, no duplicate checkpoint terminal, stranded live ally, manual E cost and cancellation")
+            finish(True,"first terminal only, checkpoint sole plate, stranded live ally, manual E cost and cancellation")
     except Exception as ex:finish(False,repr(ex))
 handle=unreal.register_slate_post_tick_callback(tick)

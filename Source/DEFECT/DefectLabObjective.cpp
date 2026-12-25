@@ -92,14 +92,14 @@ FString ADefectLabObjective::GetObjectiveText() const
     }
     if (!IsValid(FirstGate) || !FirstGate->IsUnlocked())
     {
-        return TEXT("Open gate: terminal E or ally relay F");
+        return FirstGateHint;
     }
     if (!IsValid(ServicePanel) || !ServicePanel->IsCaptured())
     {
         return TEXT("Control the scout and activate the service panel");
     }
     if (IsValid(FinalGate) && !FinalGate->IsUnlocked())
-        return TEXT("Cross the field and open transfer checkpoint (E / F)");
+        return TEXT("Cross the field and activate the transfer relay (E / F)");
     return TEXT("Disrupt the field and reach the EXIT");
 }
 
