@@ -26,9 +26,29 @@ ADefectTarget::ADefectTarget()
     }
 }
 
+void ADefectTarget::ConfigureAppearance(UStaticMeshComponent* Component, UStaticMesh* Mesh, const FVector& RelativeScale)
+{
+    Component->SetupAttachment(TargetMesh);
+    Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Component->SetGenerateOverlapEvents(false);
+    Component->SetCanEverAffectNavigation(false);
+    Component->SetRelativeScale3D(RelativeScale);
+    if (!Mesh) return; // Keep the original visible cube if an art asset is missing.
+    Component->SetStaticMesh(Mesh);
+    if (Component->GetMaterialIndex(TEXT("M_DefectIndicator")) == INDEX_NONE) return;
+    AppearanceMesh = Component;
+    TargetMesh->SetVisibility(false, false);
+    TargetMesh->SetHiddenInGame(true, false);
+}
+
 void ADefectTarget::BeginPlay()
 {
     Super::BeginPlay();
+    if (AppearanceMesh && AppearanceMesh->GetStaticMesh())
+    {
+        TargetMesh->SetVisibility(false, false);
+        TargetMesh->SetHiddenInGame(true, false);
+    }
     UpdateVisuals();
 }
 
@@ -49,18 +69,18 @@ bool ADefectTarget::CompleteCapture()
 
 void ADefectTarget::UpdateVisuals()
 {
-    // Each target needs its own material instance, otherwise one capture could recolor all targets.
-    if (UMaterialInstanceDynamic* Material = TargetMesh->CreateDynamicMaterialInstance(0))
-    {
-        FLinearColor Color(0.85f, 0.04f, 0.03f);
-        if (bIsCaptured) Color = FLinearColor(0.04f, 0.65f, 0.12f);
-        else if (bScoutOnly) Color = FLinearColor(0.04f, 0.35f, 0.85f);
-        else if (bRequiresWeakening)
-        {
-            Color = CanBeCaptured() ? FLinearColor(1.0f, 0.35f, 0.02f) : GetProtectedColor();
-        }
-        Material->SetVectorParameterValue(TEXT("Color"), Color);
-    }
+    // The original collision cube is still used by traces. Only the appearance's indicator changes color.
+    UStaticMeshComponent* Visual = AppearanceMesh && AppearanceMesh->GetStaticMesh() ? AppearanceMesh.Get() : TargetMesh.Get();
+    const int32 Slot = Visual == AppearanceMesh.Get() ? Visual->GetMaterialIndex(TEXT("M_DefectIndicator")) : 0;
+    if (Slot == INDEX_NONE) return;
+    UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Visual->GetMaterial(Slot));
+    if (!Material) Material = Visual->CreateDynamicMaterialInstance(Slot);
+    if (!Material) return;
+    FLinearColor Color(0.85f, 0.04f, 0.03f);
+    if (bIsCaptured) Color = FLinearColor(0.04f, 0.65f, 0.12f);
+    else if (bScoutOnly || (AppearanceMesh && !bRequiresWeakening)) Color = FLinearColor(0.04f, 0.35f, 0.85f);
+    else if (bRequiresWeakening) Color = CanBeCaptured() ? FLinearColor(1.0f, 0.35f, 0.02f) : GetProtectedColor();
+    Material->SetVectorParameterValue(TEXT("Color"), Color);
 }
 
 

@@ -6,6 +6,9 @@
 #include "EngineUtils.h"
 #include "Components/SceneComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "NavigationSystem.h"
@@ -19,6 +22,9 @@ ADefectRobot::ADefectRobot()
     GetRootComponent()->SetMobility(EComponentMobility::Movable);
     // Moving allies use collision, but should not carve holes in their own navigation mesh.
     GetRootComponent()->SetCanEverAffectNavigation(false);
+    UStaticMeshComponent* Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RobotAppearance"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Model(TEXT("/Game/Defect/Art/Robots/SM_Guard.SM_Guard"));
+    ConfigureAppearance(Visual, Model.Object, FVector(1.0f, 1.25f, 1.0f / 1.8f));
 }
 
 void ADefectRobot::BeginPlay()
@@ -31,7 +37,11 @@ void ADefectRobot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     const APlayerController* Controller = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    const FVector Before = GetActorLocation();
     AdvanceMovement(DeltaSeconds, Controller ? Controller->GetPawn() : nullptr);
+    const FVector Movement = (GetActorLocation() - Before).GetSafeNormal2D();
+    if (UStaticMeshComponent* Visual = GetAppearanceMesh(); Visual && !Movement.IsNearlyZero())
+        Visual->SetWorldRotation(FMath::RInterpTo(Visual->GetComponentRotation(), Movement.Rotation(), DeltaSeconds, 10.0f));
 }
 
 bool ADefectRobot::TryCapture()

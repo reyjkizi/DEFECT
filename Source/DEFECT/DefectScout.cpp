@@ -2,6 +2,8 @@
 #include "Engine/World.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 
 ADefectScout::ADefectScout()
 {
@@ -9,6 +11,9 @@ ADefectScout::ADefectScout()
     Mesh->SetMobility(EComponentMobility::Movable);
     Mesh->SetRelativeScale3D(FVector(0.9, 0.8, 0.8));
     Mesh->SetCanEverAffectNavigation(false);
+    UStaticMeshComponent* Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RobotAppearance"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Model(TEXT("/Game/Defect/Art/Robots/SM_Scout.SM_Scout"));
+    ConfigureAppearance(Visual, Model.Object, FVector(1.0f / 0.9f, 1.25f, 1.25f));
     ScoutCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("ScoutCamera"));
     ScoutCamera->SetupAttachment(Mesh);
     ScoutCamera->SetRelativeLocation(FVector(65, 0, 65));

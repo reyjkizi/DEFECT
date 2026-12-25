@@ -19,3 +19,6 @@ Thumbs.db
 
 # Generated cooker ordering logs
 /Build/Windows/FileOpenOrder/
+
+# Blender rolling backups
+/ArtSource/**/*.blend1

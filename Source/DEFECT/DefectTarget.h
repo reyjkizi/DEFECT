@@ -5,6 +5,7 @@
 #include "DefectTarget.generated.h"
 
 class UStaticMeshComponent;
+class UStaticMesh;
 
 DECLARE_MULTICAST_DELEGATE(FOnDefectCaptured);
 
@@ -32,6 +33,8 @@ public:
 protected:
     virtual void BeginPlay() override;
     bool ApplyIntegrityDamage(int32 Amount);
+    void ConfigureAppearance(UStaticMeshComponent* Component, UStaticMesh* Mesh, const FVector& RelativeScale);
+    UStaticMeshComponent* GetAppearanceMesh() const { return AppearanceMesh; }
     virtual bool AllowsDestructionByPulse() const { return false; }
     virtual FLinearColor GetProtectedColor() const { return FLinearColor(0.45f, 0.06f, 0.7f); }
 
@@ -44,6 +47,9 @@ protected:
 private:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UStaticMeshComponent> TargetMesh;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> AppearanceMesh;
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Defect", meta = (AllowPrivateAccess = "true"))
     bool bIsCaptured = false;
