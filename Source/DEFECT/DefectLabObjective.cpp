@@ -1,5 +1,6 @@
-#include "DefectLabObjective.h"
+﻿#include "DefectLabObjective.h"
 #include "DefectGameInstance.h"
+#include "DefectText.h"
 #include "DEFECTCharacter.h"
 #include "DEFECTPlayerController.h"
 #include "DefectRobot.h"
@@ -88,40 +89,41 @@ int32 ADefectLabObjective::GetCompletedCount() const
         + int32(IsValid(ServicePanel) && ServicePanel->IsCaptured());
 }
 
-FString ADefectLabObjective::GetObjectiveText() const
+FString ADefectLabObjective::GetObjectiveText(bool bRussian) const
 {
+    const auto T = [bRussian](const TCHAR* Text) { return DefectText::Translate(Text, bRussian); };
     if (bComplete)
     {
-        return TEXT("TRIAL COMPLETE");
+        return T(TEXT("TRIAL COMPLETE"));
     }
     if (IsValid(CoreTerminal))
     {
-        if (!CoreTerminal->IsCaptured()) return TEXT("Disable the core terminal (E)");
+        if (!CoreTerminal->IsCaptured()) return T(TEXT("Disable the core terminal (E)"));
         const int32 Remaining = CountHostileRobots();
-        if (Remaining > 0) return FString::Printf(TEXT("ALARM | Neutralize guards: %d remaining"), Remaining);
-        return TEXT("CORE OFFLINE | Reach evacuation");
+        if (Remaining > 0) return FString::Printf(TEXT("%s %d %s"), T(TEXT("ALARM | Neutralize guards:")), Remaining, T(TEXT("remaining")));
+        return T(TEXT("CORE OFFLINE | Reach evacuation"));
     }
     if (!bRobotResolved)
     {
-        return TEXT("Neutralize a robot: LMB weaken / finish, E capture");
+        return T(TEXT("Neutralize a robot: LMB weaken / finish, E capture"));
     }
     if (IsValid(PowerGrid))
     {
         if (!PowerGrid->IsPowered())
-            return FString::Printf(TEXT("Restore power nodes   %d / 2"), PowerGrid->GetPoweredCount());
-        return TEXT("Disrupt the field and reach the EXIT");
+            return FString::Printf(TEXT("%s   %d / 2"), T(TEXT("Restore power nodes")), PowerGrid->GetPoweredCount());
+        return T(TEXT("Disrupt the field and reach the EXIT"));
     }
     if (!IsValid(FirstGate) || !FirstGate->IsUnlocked())
     {
-        return FirstGateHint;
+        return T(*FirstGateHint);
     }
     if (!IsValid(ServicePanel) || !ServicePanel->IsCaptured())
     {
-        return TEXT("Control the scout and activate the service panel");
+        return T(TEXT("Control the scout and activate the service panel"));
     }
     if (IsValid(FinalGate) && !FinalGate->IsUnlocked())
-        return TEXT("Cross the field and activate the transfer relay (E / F)");
-    return TEXT("Disrupt the field and reach the EXIT");
+        return T(TEXT("Cross the field and activate the transfer relay (E / F)"));
+    return T(TEXT("Disrupt the field and reach the EXIT"));
 }
 
 void ADefectLabObjective::Tick(float DeltaSeconds)
@@ -137,6 +139,7 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
     {
         CompletionSeconds = GetElapsedSeconds();
         bComplete = true;
+        UDefectGameInstance::PlayCue(this, EDefectSound::Complete);
         SetActorTickEnabled(false);
         UGameplayStatics::SetGamePaused(this, true);
         if (ADEFECTPlayerController* PC = Cast<ADEFECTPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))

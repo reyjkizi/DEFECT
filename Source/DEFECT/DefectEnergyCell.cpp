@@ -1,4 +1,5 @@
-#include "DefectEnergyCell.h"
+﻿#include "DefectEnergyCell.h"
+#include "DefectGameInstance.h"
 #include "DEFECTCharacter.h"
 #include "DefectEnergyComponent.h"
 #include "Components/BoxComponent.h"
@@ -56,6 +57,7 @@ bool ADefectEnergyCell::TryCollect(ADEFECTCharacter* Character)
     if (!Energy || Energy->RestoreEnergy(CellEnergy) <= 0.0f) return false;
 
     bCollected = true;
+    UDefectGameInstance::PlayCue(this, EDefectSound::Energy);
     SetActorHiddenInGame(true);
     SetActorTickEnabled(false);
     return true;

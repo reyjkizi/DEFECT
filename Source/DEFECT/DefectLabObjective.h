@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -27,7 +27,7 @@ public:
     int32 GetCompletedCount() const;
 
     UFUNCTION(BlueprintPure, Category="Mission")
-    FString GetObjectiveText() const;
+    FString GetObjectiveText(bool bRussian = false) const;
 
     UFUNCTION(BlueprintPure, Category="Mission")
     bool IsComplete() const { return bComplete; }

@@ -1,4 +1,5 @@
-#include "DefectTarget.h"
+﻿#include "DefectTarget.h"
+#include "DefectGameInstance.h"
 #include "DefectScout.h"
 #include "DefectTimedSwitch.h"
 #include "Components/StaticMeshComponent.h"
@@ -88,6 +89,7 @@ bool ADefectTarget::CompleteCapture()
     if (bIsCaptured) return false;
 
     bIsCaptured = true;
+    UDefectGameInstance::PlayCue(this, EDefectSound::Capture);
     UpdateVisuals();
     OnCaptured.Broadcast();
     return true;
@@ -133,10 +135,16 @@ bool ADefectTarget::ApplyIntegrityDamage(int32 Amount)
     Integrity = FMath::Max(Integrity - Amount, 0);
     if (Integrity == 0 && AllowsDestructionByPulse())
     {
-        if (Destroy()) return true;
+        const FVector Position = GetActorLocation();
+        if (Destroy())
+        {
+            UDefectGameInstance::PlayCue(this, EDefectSound::Destroy, true, Position);
+            return true;
+        }
         Integrity = PreviousIntegrity;
         return false;
     }
+    UDefectGameInstance::PlayCue(this, EDefectSound::Impact, true, GetActorLocation());
     UpdateVisuals();
     return true;
 }

@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -6,6 +6,8 @@
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "DEFECTCharacter.generated.h"
+
+enum class EDefectFeedback : uint8 { None, Pulse, Hit, Accepted, Denied };
 
 class UInputComponent;
 class UDefectEnergyComponent;
@@ -44,6 +46,9 @@ class ADEFECTCharacter : public ACharacter
     TObjectPtr<UDefectHealthComponent> Health;
 
     void HandleDefeat();
+    EDefectFeedback RecentFeedback = EDefectFeedback::None;
+    double FeedbackTime = -10.0;
+    void SetFeedback(EDefectFeedback Feedback);
 
     UPROPERTY()
     TObjectPtr<ADefectScout> ControlledScout;
@@ -77,6 +82,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Health")
     bool IsDefeated() const;
     UDefectHealthComponent* GetHealth() const { return Health; }
+    EDefectFeedback GetRecentFeedback() const;
     virtual void BeginPlay() override;
     UDefectEnergyComponent* GetImplantEnergy() const { return ImplantEnergy; }
     AActor* GetAimedActor() const;
@@ -144,4 +150,3 @@ public:
 	UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCameraComponent; }
 
 };
-

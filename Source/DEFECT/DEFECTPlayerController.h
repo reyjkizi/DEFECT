@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -8,6 +8,7 @@
 
 class UInputMappingContext;
 class UUserWidget;
+class UTextRenderComponent;
 
 /**
  *  Simple first person Player Controller
@@ -49,11 +50,23 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Trial")
     void ExitTrial();
+    UFUNCTION(BlueprintCallable, Category="Settings")
+    void ToggleLanguage();
+    UFUNCTION(BlueprintCallable, Category="Settings")
+    void SetRussianLanguage(bool bRussian);
+    UFUNCTION(BlueprintPure, Category="Settings")
+    bool IsRussianLanguage() const;
+    UFUNCTION(BlueprintCallable, Category="Settings")
+    void ToggleSound();
+    UFUNCTION(BlueprintPure, Category="Settings")
+    bool IsSoundMuted() const;
 
     UFUNCTION(BlueprintPure, Category="Trial")
     bool CanLeaveTrial() const;
 
 private:
+    TMap<TWeakObjectPtr<UTextRenderComponent>, FString> OriginalSignText;
+    void RefreshWorldLanguage();
     static constexpr double TransitionDuration = 1.4;
     static constexpr double ArrivalFadeDuration = 0.65;
     bool bTransitionPending = false;

@@ -1,4 +1,5 @@
-#include "DefectTimedSwitch.h"
+﻿#include "DefectTimedSwitch.h"
+#include "DefectGameInstance.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
@@ -39,6 +40,7 @@ bool ADefectTimedSwitch::TryCapture()
 {
     if (!CanBeCaptured()) return false;
     bInterferenceActive = true;
+    UDefectGameInstance::PlayCue(this, EDefectSound::FieldOff, true, GetActorLocation());
     RemainingTime = 6.0f;
     Barrier->SetActorEnableCollision(false);
     Barrier->SetActorHiddenInGame(true);
@@ -71,6 +73,7 @@ void ADefectTimedSwitch::Tick(float DeltaSeconds)
         Barrier->SetActorHiddenInGame(false);
     }
     bInterferenceActive = false;
+    UDefectGameInstance::PlayCue(this, EDefectSound::FieldOn, true, GetActorLocation());
     SetIndicatorColor(FLinearColor(1.0f, 0.43f, 0.03f));
     SetActorTickEnabled(false);
     UE_LOG(LogDEFECT, Display, TEXT("Temporary interference ended: %s"), *GetName());

@@ -1,4 +1,5 @@
-#include "DefectAllyRelay.h"
+﻿#include "DefectAllyRelay.h"
+#include "DefectGameInstance.h"
 #include "DefectDoor.h"
 #include "DefectRobot.h"
 #include "DefectEnergyComponent.h"
@@ -107,6 +108,7 @@ bool ADefectAllyRelay::TryManualOverride(UDefectEnergyComponent* Energy)
 void ADefectAllyRelay::ActivateRelay()
 {
     bActivated = true;
+    UDefectGameInstance::PlayCue(this, EDefectSound::Relay, true, GetActorLocation());
     Door->Open();
     HandleDoorUnlocked();
 }

@@ -1,4 +1,5 @@
-#include "DefectDoor.h"
+﻿#include "DefectDoor.h"
+#include "DefectGameInstance.h"
 #include "DefectTarget.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -42,6 +43,7 @@ void ADefectDoor::Open()
 {
     if (bOpening || bOpen) return;
     bOpening = true;
+    UDefectGameInstance::PlayCue(this, EDefectSound::Door, true, GetActorLocation());
     SetActorTickEnabled(true);
     UE_LOG(LogDEFECT, Display, TEXT("Door opening: %s"), *GetName());
     OnUnlocked.Broadcast();
@@ -62,4 +64,3 @@ void ADefectDoor::Tick(float DeltaSeconds)
         UE_LOG(LogDEFECT, Display, TEXT("Door opened: %s"), *GetName());
     }
 }
-

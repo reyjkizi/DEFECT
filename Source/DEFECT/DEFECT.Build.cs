@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 using UnrealBuildTool;
 
@@ -22,6 +22,7 @@ public class DEFECT : ModuleRules
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "NavigationSystem" });
+        if (Target.bBuildEditor) PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "AssetRegistry" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"DEFECT",

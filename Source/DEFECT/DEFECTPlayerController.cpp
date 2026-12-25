@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 
 #include "DEFECTPlayerController.h"
@@ -17,6 +17,11 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "HAL/PlatformTime.h"
+#include "DefectText.h"
+#include "Engine/TextRenderActor.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/Font.h"
+#include "EngineUtils.h"
 
 ADEFECTPlayerController::ADEFECTPlayerController()
 {
@@ -28,6 +33,7 @@ ADEFECTPlayerController::ADEFECTPlayerController()
 void ADEFECTPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+    if (IsLocalPlayerController()) RefreshWorldLanguage();
 
     // Fade in after a campaign transfer, not when a sector is opened independently.
     if (const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
@@ -62,6 +68,8 @@ void ADEFECTPlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ADEFECTPlayerController::RestartTrial).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::X, IE_Pressed, this, &ADEFECTPlayerController::ExitTrial).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ADEFECTPlayerController::ToggleLanguage).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ADEFECTPlayerController::ToggleSound).bExecuteWhenPaused = true;
 
 	// only add IMCs for local player controllers
 	if (IsLocalPlayerController())
@@ -184,4 +192,53 @@ void ADEFECTPlayerController::ExitTrial()
 {
     if (!CanLeaveTrial()) return;
     UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
+}
+
+bool ADEFECTPlayerController::IsRussianLanguage() const
+{
+    const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    return Session && Session->IsRussianLanguage();
+}
+
+bool ADEFECTPlayerController::IsSoundMuted() const
+{
+    const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    return Session && Session->IsSoundMuted();
+}
+
+void ADEFECTPlayerController::ToggleLanguage()
+{
+    if (CanLeaveTrial()) SetRussianLanguage(!IsRussianLanguage());
+}
+
+void ADEFECTPlayerController::SetRussianLanguage(bool bRussian)
+{
+    if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+    {
+        Session->SetRussianLanguage(bRussian);
+        RefreshWorldLanguage();
+    }
+}
+
+void ADEFECTPlayerController::ToggleSound()
+{
+    if (CanLeaveTrial())
+        if (UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+            Session->SetSoundMuted(!Session->IsSoundMuted());
+}
+
+void ADEFECTPlayerController::RefreshWorldLanguage()
+{
+    const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>();
+    if (!Session || !GetWorld()) return;
+    for (TActorIterator<ATextRenderActor> It(GetWorld()); It; ++It)
+    {
+        UTextRenderComponent* Sign = It->GetTextRender();
+        if (!Sign) continue;
+        const TWeakObjectPtr<UTextRenderComponent> Key(Sign);
+        if (!OriginalSignText.Contains(Key)) OriginalSignText.Add(Key, Sign->Text.ToString());
+        const FString& English = OriginalSignText.FindChecked(Key);
+        if (UFont* Font = Session->GetSignFont()) Sign->SetFont(Font);
+        Sign->SetText(FText::FromString(DefectText::Translate(*English, Session->IsRussianLanguage())));
+    }
 }

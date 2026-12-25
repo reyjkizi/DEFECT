@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DEFECTCharacter.h"
 #include "DefectGameInstance.h"
@@ -253,9 +253,13 @@ void ADEFECTCharacter::CommandAlly()
     if (ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
     {
         if (ADefectRobot* Ally = ImplantEnergy->FindNearestAlly(Relay->GetActorLocation()))
-            Relay->AssignRobot(Ally);
+        {
+            const bool bAssigned = Relay->AssignRobot(Ally);
+            if (bAssigned) UDefectGameInstance::PlayCue(this, EDefectSound::Relay);
+            SetFeedback(bAssigned ? EDefectFeedback::Accepted : EDefectFeedback::Denied);
+        }
         else
-            Relay->TryEmergencyOverride(ImplantEnergy);
+            SetFeedback(Relay->TryEmergencyOverride(ImplantEnergy) ? EDefectFeedback::Accepted : EDefectFeedback::Denied);
     }
     else if (ADefectRobot* Robot = Cast<ADefectRobot>(Aimed))
     {
@@ -276,8 +280,24 @@ void ADEFECTCharacter::ReleaseAimedAlly()
     if (IsDefeated() || GetControlledScout() || !ImplantEnergy) return;
     if (ADefectRobot* Robot = Cast<ADefectRobot>(GetAimedActor()))
     {
-        ImplantEnergy->ReleaseAlly(Robot);
+        if (ImplantEnergy->ReleaseAlly(Robot))
+        {
+            UDefectGameInstance::PlayCue(this, EDefectSound::Destroy);
+            SetFeedback(EDefectFeedback::Accepted);
+        }
     }
+}
+
+EDefectFeedback ADEFECTCharacter::GetRecentFeedback() const
+{
+    return GetWorld() && GetWorld()->GetTimeSeconds() - FeedbackTime < 0.42 ? RecentFeedback : EDefectFeedback::None;
+}
+
+void ADEFECTCharacter::SetFeedback(EDefectFeedback Feedback)
+{
+    RecentFeedback = Feedback;
+    FeedbackTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+    if (Feedback == EDefectFeedback::Denied) UDefectGameInstance::PlayCue(this, EDefectSound::Denied);
 }
 
 void ADEFECTCharacter::CaptureInput()
@@ -285,7 +305,7 @@ void ADEFECTCharacter::CaptureInput()
     if (IsDefeated()) return;
     if (ADefectScout* Scout = GetControlledScout())
     {
-        Scout->TryActivatePanel();
+        SetFeedback(Scout->TryActivatePanel() ? EDefectFeedback::Accepted : EDefectFeedback::Denied);
         return;
     }
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
@@ -293,20 +313,22 @@ void ADEFECTCharacter::CaptureInput()
     AActor* Aimed = FindActorAlongRay(GetWorld(), Start, End, this);
     if (ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
     {
-        Relay->TryManualOverride(ImplantEnergy);
+        SetFeedback(Relay->TryManualOverride(ImplantEnergy) ? EDefectFeedback::Accepted : EDefectFeedback::Denied);
         return;
     }
     ADefectTarget* Target = Cast<ADefectTarget>(Aimed);
     if (ADefectScout* Scout = Cast<ADefectScout>(Target))
     {
-        StartScoutControl(Scout);
+        SetFeedback(StartScoutControl(Scout) ? EDefectFeedback::Accepted : EDefectFeedback::Denied);
         return;
     }
     if (TryCaptureAlongRay(GetWorld(), Start, End, this, ImplantEnergy))
     {
         if (ADefectTimedSwitch* Switch = Cast<ADefectTimedSwitch>(Target))
             ActiveInterference = Switch;
+        SetFeedback(EDefectFeedback::Accepted);
     }
+    else SetFeedback(EDefectFeedback::Denied);
 }
 
 void ADEFECTCharacter::WeakenInput()
@@ -315,7 +337,9 @@ void ADEFECTCharacter::WeakenInput()
     if (GetControlledScout()) return;
     const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
     const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 800.0f;
-    TryWeakenAlongRay(GetWorld(), Start, End, this);
+    UDefectGameInstance::PlayCue(this, EDefectSound::Pulse);
+    const bool bHit = TryWeakenAlongRay(GetWorld(), Start, End, this);
+    SetFeedback(bHit ? EDefectFeedback::Hit : EDefectFeedback::Pulse);
 }
 
 bool ADEFECTCharacter::StartScoutControl(ADefectScout* Scout)
