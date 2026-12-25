@@ -1,0 +1,11 @@
+# 1 m ceiling module. Z-up, lamp faces downward.
+units("m")
+def metal(a) = a | mat("M_DefectMetal",color=(0.095,0.125,0.15),metallic=0.72,roughness=0.42)
+def glow(a) = a | mat("M_IndustrialLampGlow",color=(0.72,0.87,1.0),emissive=(0.72,0.87,1.0),roughness=0.35)
+housing=metal(box(1.0,0.32,0.09,at=(0,0,0.015)) | bevel(vertical,0.035,segs=1))
+edge_a=metal(box(0.92,0.035,0.030,at=(0,-0.138,-0.034)))
+edge_b=metal(box(0.92,0.035,0.030,at=(0,0.138,-0.034)))
+strip_a=glow(box(0.84,0.10,0.028,at=(0,-0.067,-0.043)) | bevel(vertical,0.012,segs=1))
+strip_b=glow(box(0.84,0.10,0.028,at=(0,0.067,-0.043)) | bevel(vertical,0.012,segs=1))
+end_a=metal(box(0.07,0.29,0.027,at=(-0.455,0,-0.036)))
+end_b=metal(box(0.07,0.29,0.027,at=(0.455,0,-0.036)))
