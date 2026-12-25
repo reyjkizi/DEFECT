@@ -1,6 +1,7 @@
 #include "DefectAllyRelay.h"
 #include "DefectDoor.h"
 #include "DefectRobot.h"
+#include "DefectEnergyComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -34,12 +35,12 @@ void ADefectAllyRelay::BeginPlay()
 bool ADefectAllyRelay::HasAssignment() const
 {
     const ADefectRobot* Robot = AssignedRobot.Get();
-    return Robot && Robot->IsCaptured() && Robot->GetAssignedRelay() == this;
+    return IsValid(Robot) && !Robot->IsActorBeingDestroyed() && Robot->IsCaptured() && Robot->GetAssignedRelay() == this;
 }
 
 bool ADefectAllyRelay::AssignRobot(ADefectRobot* Robot)
 {
-    if (bActivated || HasAssignment() || !IsValid(Door) || !IsValid(Robot) ||
+    if (bActivated || HasAssignment() || !IsValid(Door) || Door->IsUnlocked() || !IsValid(Robot) ||
         Robot->GetWorld() != GetWorld() || !Robot->AssignRelay(this)) return false;
 
     AssignedRobot = Robot;
@@ -64,9 +65,30 @@ void ADefectAllyRelay::Tick(float DeltaSeconds)
     const FVector Relative = Robot->GetActorLocation() - GetActorLocation();
     if (Relative.SizeSquared2D() > FMath::Square(50.0) || FMath::Abs(Relative.Z) > 160.0) return;
 
+    Robot->SetHoldingPosition(true);
+    ActivateRelay();
+}
+
+bool ADefectAllyRelay::IsLinkedDoorUnlocked() const
+{
+    return IsValid(Door) && Door->IsUnlocked();
+}
+
+bool ADefectAllyRelay::TryEmergencyOverride(UDefectEnergyComponent* Energy)
+{
+    if (bActivated || HasAssignment() || !IsValid(Door) || Door->IsUnlocked() ||
+        !IsValid(Energy) || Energy->GetAllyCount() != 0) return false;
+
+    // The emergency route uses the same energy/cooldown as a normal capture; ally commands remain free.
+    if (!Energy->TrySpendOperation()) return false;
+    ActivateRelay();
+    return true;
+}
+
+void ADefectAllyRelay::ActivateRelay()
+{
     bActivated = true;
     Door->Open();
-    Robot->SetHoldingPosition(true);
     AssignedRobot.Reset();
     SetActorTickEnabled(false);
     UpdateVisuals();

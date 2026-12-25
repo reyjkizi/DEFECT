@@ -96,10 +96,22 @@ bool UDefectEnergyComponent::TryCapture(ADefectTarget* Target)
         CapturedAllies.Add(Robot);
     }
 
+    ConsumeOperationCost();
+    return true;
+}
+
+bool UDefectEnergyComponent::TrySpendOperation()
+{
+    if (!CanCapture()) return false;
+    ConsumeOperationCost();
+    return true;
+}
+
+void UDefectEnergyComponent::ConsumeOperationCost()
+{
     CurrentEnergy -= CaptureCost;
     CooldownRemaining = CooldownDuration;
     RegenDelayRemaining = RegenDelay;
-    return true;
 }
 
 float UDefectEnergyComponent::RestoreEnergy(float Amount)

@@ -252,7 +252,10 @@ void ADEFECTCharacter::CommandAlly()
     AActor* Aimed = GetAimedActor();
     if (ADefectAllyRelay* Relay = Cast<ADefectAllyRelay>(Aimed))
     {
-        Relay->AssignRobot(ImplantEnergy->FindNearestAlly(Relay->GetActorLocation()));
+        if (ADefectRobot* Ally = ImplantEnergy->FindNearestAlly(Relay->GetActorLocation()))
+            Relay->AssignRobot(Ally);
+        else
+            Relay->TryEmergencyOverride(ImplantEnergy);
     }
     else if (ADefectRobot* Robot = Cast<ADefectRobot>(Aimed))
     {

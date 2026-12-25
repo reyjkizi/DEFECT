@@ -6,6 +6,7 @@
 
 class ADefectDoor;
 class ADefectRobot;
+class UDefectEnergyComponent;
 class UStaticMeshComponent;
 
 UCLASS()
@@ -26,6 +27,9 @@ public:
     UFUNCTION(BlueprintPure, Category="Relay")
     bool IsActivated() const { return bActivated; }
 
+    bool TryEmergencyOverride(UDefectEnergyComponent* Energy);
+    bool IsLinkedDoorUnlocked() const;
+
 protected:
     virtual void BeginPlay() override;
 
@@ -40,5 +44,6 @@ private:
     bool bActivated = false;
 
     TWeakObjectPtr<ADefectRobot> AssignedRobot;
+    void ActivateRelay();
     void UpdateVisuals();
 };

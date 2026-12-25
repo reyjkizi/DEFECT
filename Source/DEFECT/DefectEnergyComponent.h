@@ -15,6 +15,7 @@ class DEFECT_API UDefectEnergyComponent : public UActorComponent
 public:
     UDefectEnergyComponent();
     bool CanCapture() const;
+    bool TrySpendOperation();
     UFUNCTION(BlueprintPure, Category="Defect")
     int32 GetAllyCount() const;
     bool OwnsAlly(const ADefectRobot* Robot) const;
@@ -48,6 +49,7 @@ private:
 
     TArray<TWeakObjectPtr<ADefectRobot>> CapturedAllies;
 
+    void ConsumeOperationCost();
     float CurrentEnergy = MaxEnergy;
     float CooldownRemaining = 0.0f;
     float RegenDelayRemaining = 0.0f;
