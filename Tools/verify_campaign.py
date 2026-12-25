@@ -10,7 +10,7 @@ relay_cls=unreal.load_class(None,"/Script/DEFECT.DefectAllyRelay")
 if not levels.load_level(FIRST):raise RuntimeError("Could not load first sector")
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)
 levels.editor_request_begin_play()
-state=0;deadline=time.monotonic()+150;start=time.monotonic()
+state=0;deadline=time.monotonic()+150;start=time.monotonic();transition_preview=False
 def check(ok,msg):
     if not ok:raise RuntimeError(msg)
 def finish(ok,msg):
@@ -35,7 +35,7 @@ def setup(world):
     doors={a.get_actor_label():a for a in unreal.GameplayStatics.get_all_actors_of_class(world,door_cls)}
     return True
 def tick(dt):
-    global state,start,old_energy,old_health,old_time,pawn,pc,energy,health,mission,targets,doors
+    global state,start,old_energy,old_health,old_time,pawn,pc,energy,health,mission,targets,doors,transition_preview
     try:
         if state==99:
             if not levels.is_in_play_in_editor():
@@ -88,21 +88,31 @@ def tick(dt):
             check(health.apply_damage(25),"damage before travel")
             state=4
         elif state==4 and mission.is_complete():
-            check(pc.can_continue_trial(),"exit did not enable transition")
             old_energy=energy.get_energy();old_health=health.get_health();old_time=mission.get_elapsed_seconds()
             check(old_energy<90 and 0<old_health<100 and old_time>0,"meaningful state not established")
+            check(unreal.GameplayStatics.is_game_paused(world),"first sector must freeze during transition")
             start=time.monotonic();state=5
-        elif state==5 and time.monotonic()-start>1:
-            check(abs(mission.get_elapsed_seconds()-old_time)<0.01,"paused transition added time")
-            pc.continue_trial()
-            state=6;start=time.monotonic()
+        elif state==5:
+            if name=="Lvl_Sector02_Power":
+                state=6
+            else:
+                check(abs(mission.get_elapsed_seconds()-old_time)<0.01,"transition added time")
+                check(abs(energy.get_energy()-old_energy)<.01 and health.get_health()==old_health,"resources changed during fade")
+                if hasattr(pc,"is_transitioning"):
+                    check(pc.is_transitioning() and not pc.can_leave_trial(),"transition must be protected from restart/exit")
+                    check(0<=pc.get_transition_alpha()<=1,"fade alpha")
+                    if time.monotonic()-start>.55 and not transition_preview:
+                        unreal.SystemLibrary.execute_console_command(world,"Shot")
+                        transition_preview=True
+                if time.monotonic()-start>5:raise RuntimeError("sector did not transition automatically without N")
         elif state==6 and name=="Lvl_Sector02_Power":
             if not setup(world):return
             check(abs(health.get_health()-old_health)<0.01,"health reset")
             check(abs(energy.get_energy()-old_energy)<2,"energy reset")
             check(energy.get_ally_count()==0,"old actor references survived travel")
             check(old_time<=mission.get_elapsed_seconds()<old_time+3,"timer reset or doubled")
-            check(not pc.can_continue_trial(),"second sector is not a transition")
+            check(not pc.can_continue_trial() and not pc.is_transitioning(),"second sector is not a transition")
+            check(0<=pc.get_arrival_fade_alpha()<=1,"arrival fade alpha")
             check(mission.get_completed_count()==0,"second sector not fresh")
             unreal.log(f"DEFECT_CAMPAIGN_TRANSFER: HP {old_health}, energy {old_energy}, time {old_time}")
             robot=targets["PowerRecruit"]
@@ -135,6 +145,6 @@ def tick(dt):
             if not setup(world):return
             check(health.get_health()==100 and energy.get_energy()==100,"restart did not reset resources")
             check(mission.get_completed_count()==0 and mission.get_elapsed_seconds()<3,"restart did not reset mission/time")
-            finish(True,"Sector01 -> Sector02, health/energy/time carry, final result and restart")
+            finish(True,"automatic Sector01 -> Sector02 without N, health/energy/time carry, final result and restart")
     except Exception as ex:finish(False,repr(ex))
 handle=unreal.register_slate_post_tick_callback(tick)

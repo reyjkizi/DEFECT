@@ -10,6 +10,7 @@
 #include "Engine/Canvas.h"
 #include "DefectLabObjective.h"
 #include "DefectGameInstance.h"
+#include "DEFECTPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 void ADefectHUD::BeginPlay()
@@ -21,8 +22,28 @@ void ADefectHUD::BeginPlay()
 void ADefectHUD::DrawHUD()
 {
     Super::DrawHUD();
+    if (!Canvas) return;
+    if (const ADEFECTPlayerController* PC = Cast<ADEFECTPlayerController>(GetOwningPlayerController()))
+    {
+        if (PC->IsTransitioning())
+        {
+            const float Alpha = PC->GetTransitionAlpha();
+            DrawRect(FLinearColor(0, 0, 0, Alpha), 0, 0, Canvas->ClipX, Canvas->ClipY);
+            const FString Label = TEXT("TRANSFER  /  POWER CIRCUIT");
+            float TW = 0.0f, TH = 0.0f;
+            GetTextSize(Label, TW, TH, nullptr, 1.3f);
+            DrawText(Label, FLinearColor(0.15f, 0.95f, 0.8f, Alpha), (Canvas->ClipX - TW)*0.5f,
+                Canvas->ClipY*0.5f, nullptr, 1.3f);
+            return;
+        }
+        if (const float Alpha = PC->GetArrivalFadeAlpha(); Alpha > 0.0f)
+        {
+            DrawRect(FLinearColor(0, 0, 0, Alpha), 0, 0, Canvas->ClipX, Canvas->ClipY);
+            return;
+        }
+    }
     const ADEFECTCharacter* Character = Cast<ADEFECTCharacter>(GetOwningPawn());
-    if (!Canvas || !Character || !Character->GetImplantEnergy())
+    if (!Character || !Character->GetImplantEnergy())
     {
         return;
     }
@@ -56,13 +77,8 @@ void ADefectHUD::DrawHUD()
                 Middle - 92, 2.0f, FLinearColor(0.15f, 0.95f, 0.45f));
             Centered(FString::Printf(TEXT("%d / %d OBJECTIVES   |   TIME %02d:%02d"),
                 bCampaignFinal ? 8 : 4, bCampaignFinal ? 8 : 4, Seconds / 60, Seconds % 60), Middle - 38, 1.2f);
-            if (Sector == 1)
-            {
-                Centered(TEXT("N   CONTINUE TO POWER CIRCUIT"), Middle + 18, 1.2f, FLinearColor(0.15f, 0.95f, 0.8f));
-                Centered(TEXT("ALLIES REMAIN IN THIS SECTOR"), Middle + 50, 0.9f);
-                Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 78, 1.0f);
-            }
-            else Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + 18, 1.0f);
+            if (Sector == 1) Centered(TEXT("TRANSFER UNAVAILABLE"), Middle + 18, 1.2f);
+            Centered(TEXT("R   RESTART     |     X   EXIT"), Middle + (Sector == 1 ? 50 : 18), 1.0f);
         }
         else
         {

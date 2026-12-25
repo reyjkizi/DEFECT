@@ -16,16 +16,23 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "HAL/PlatformTime.h"
 
 ADEFECTPlayerController::ADEFECTPlayerController()
 {
 	// set the player camera manager class
 	PlayerCameraManagerClass = ADEFECTCameraManager::StaticClass();
+    PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
 void ADEFECTPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+    // Fade in only when the second sector was reached from the first, not when opened independently.
+    if (const UDefectGameInstance* Session = GetGameInstance<UDefectGameInstance>())
+        if (UDefectGameInstance::GetSectorNumber(this) == 2 && Session->HasPreviousSector())
+            ArrivalFadeStart = FPlatformTime::Seconds();
 
 	
 	// only spawn touch controls on local player controllers
@@ -53,7 +60,6 @@ void ADEFECTPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ADEFECTPlayerController::ToggleTrialPause).bExecuteWhenPaused = true;
-    InputComponent->BindKey(EKeys::N, IE_Pressed, this, &ADEFECTPlayerController::ContinueTrial).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ADEFECTPlayerController::RestartTrial).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::X, IE_Pressed, this, &ADEFECTPlayerController::ExitTrial).bExecuteWhenPaused = true;
 
@@ -89,6 +95,7 @@ bool ADEFECTPlayerController::ShouldUseTouchControls() const
 
 bool ADEFECTPlayerController::CanLeaveTrial() const
 {
+    if (bTransitionPending) return false;
     const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
     if (TrialCharacter && TrialCharacter->IsDefeated()) return true;
     if (UGameplayStatics::IsGamePaused(this))
@@ -112,6 +119,7 @@ void ADEFECTPlayerController::ToggleTrialPause()
 
 bool ADEFECTPlayerController::CanContinueTrial() const
 {
+    if (bTransitionPending) return false;
     const ADEFECTCharacter* TrialCharacter = Cast<ADEFECTCharacter>(GetPawn());
     if (!TrialCharacter || TrialCharacter->IsDefeated() || UDefectGameInstance::GetSectorNumber(this) != 1) return false;
     const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
@@ -126,8 +134,33 @@ void ADEFECTPlayerController::ContinueTrial()
     const ADefectLabObjective* Mission = Cast<ADefectLabObjective>(
         UGameplayStatics::GetActorOfClass(this, ADefectLabObjective::StaticClass()));
     if (!Session || !Mission || !Session->SavePlayer(Cast<ADEFECTCharacter>(GetPawn()), Mission->GetElapsedSeconds())) return;
-    SetPause(false);
-    UGameplayStatics::OpenLevel(this, FName(UDefectGameInstance::SecondMap));
+
+    // The world stays paused so health, energy and gameplay time cannot drift during the fade.
+    bTransitionPending = true;
+    TransitionStart = FPlatformTime::Seconds();
+    if (!UGameplayStatics::IsGamePaused(this)) SetPause(true);
+}
+
+float ADEFECTPlayerController::GetTransitionAlpha() const
+{
+    return bTransitionPending ? float(FMath::Clamp((FPlatformTime::Seconds() - TransitionStart) / TransitionDuration, 0.0, 1.0)) : 0.0f;
+}
+
+float ADEFECTPlayerController::GetArrivalFadeAlpha() const
+{
+    return ArrivalFadeStart >= 0.0 ? float(FMath::Clamp(1.0 - (FPlatformTime::Seconds() - ArrivalFadeStart) / ArrivalFadeDuration, 0.0, 1.0)) : 0.0f;
+}
+
+void ADEFECTPlayerController::TickActor(float DeltaTime, ELevelTick TickType, FActorTickFunction& ThisTickFunction)
+{
+    Super::TickActor(DeltaTime, TickType, ThisTickFunction);
+    // TickActor runs even while paused; real time, unlike gameplay time, advances during the fade.
+    if (bTransitionPending && !bTravelRequested && GetTransitionAlpha() >= 1.0f)
+    {
+        bTravelRequested = true;
+        SetPause(false);
+        UGameplayStatics::OpenLevel(this, FName(UDefectGameInstance::SecondMap));
+    }
 }
 
 void ADEFECTPlayerController::RestartTrial()

@@ -89,10 +89,12 @@ def tick(dt):
             else:
                 sweep(pawn,-400,-300);sweep(pawn,550,-300)
                 state=1;start=time.monotonic()
-        elif state==20 and time.monotonic()-start>.5:
-            check(cell.is_collected() and energy.get_energy()>95,"optional energy cell did not restore")
-            sweep(pawn,-500,-350);sweep(pawn,-400,-300);sweep(pawn,550,-300)
-            state=1;start=time.monotonic()
+        elif state==20:
+            if cell.is_collected():
+                check(energy.get_energy()>95,"optional energy cell did not restore")
+                sweep(pawn,-500,-350);sweep(pawn,-400,-300);sweep(pawn,550,-300)
+                state=1;start=time.monotonic()
+            elif time.monotonic()-start>3.0:raise RuntimeError("optional energy cell did not collect")
         elif state==1 and time.monotonic()-start>.55:
             # With all robots hostile, neutralize the remaining security threats before stopping to interact.
             for name in ("SectorGuard","SectorReserve"):
@@ -205,7 +207,7 @@ def tick(dt):
             check(terminal.get_editor_property("is_captured"),"first terminal required")
             unreal.SystemLibrary.execute_console_command(world,"Shot")
             state=9;start=time.monotonic()
-        elif state==9 and time.monotonic()-start>.5:
+        elif state==9 and time.monotonic()-start>.25:
             finish(True,"first terminal, optional cell, sole checkpoint relay, full mission")
     except Exception as exc:finish(False,repr(exc))
 handle=unreal.register_slate_post_tick_callback(tick)

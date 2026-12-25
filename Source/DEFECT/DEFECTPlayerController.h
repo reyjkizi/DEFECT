@@ -36,11 +36,30 @@ public:
     UFUNCTION(BlueprintPure, Category="Trial")
     bool CanContinueTrial() const;
 
+    UFUNCTION(BlueprintPure, Category="Trial")
+    bool IsTransitioning() const { return bTransitionPending; }
+
+    UFUNCTION(BlueprintPure, Category="Trial")
+    float GetTransitionAlpha() const;
+
+    UFUNCTION(BlueprintPure, Category="Trial")
+    float GetArrivalFadeAlpha() const;
+
+    virtual void TickActor(float DeltaTime, ELevelTick TickType, FActorTickFunction& ThisTickFunction) override;
+
     UFUNCTION(BlueprintCallable, Category="Trial")
     void ExitTrial();
 
     UFUNCTION(BlueprintPure, Category="Trial")
     bool CanLeaveTrial() const;
+
+private:
+    static constexpr double TransitionDuration = 1.4;
+    static constexpr double ArrivalFadeDuration = 0.65;
+    bool bTransitionPending = false;
+    bool bTravelRequested = false;
+    double TransitionStart = 0.0;
+    double ArrivalFadeStart = -1.0;
 
 protected:
 

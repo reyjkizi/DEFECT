@@ -1,6 +1,7 @@
 #include "DefectLabObjective.h"
 #include "DefectGameInstance.h"
 #include "DEFECTCharacter.h"
+#include "DEFECTPlayerController.h"
 #include "DefectRobot.h"
 #include "EngineUtils.h"
 #include "DefectTarget.h"
@@ -116,5 +117,8 @@ void ADefectLabObjective::Tick(float DeltaSeconds)
         bComplete = true;
         SetActorTickEnabled(false);
         UGameplayStatics::SetGamePaused(this, true);
+        if (UDefectGameInstance::GetSectorNumber(this) == 1)
+            if (ADEFECTPlayerController* PC = Cast<ADEFECTPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+                PC->ContinueTrial();
     }
 }
