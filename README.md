@@ -13,6 +13,8 @@
 ![Windows](https://img.shields.io/badge/Windows-x64-303a46?style=flat-square)
 ![Version](https://img.shields.io/badge/version-0.1.0-e3ab35?style=flat-square)
 
+**[↓ Скачать игру для Windows (404 МБ)](https://github.com/reyjkizi/DEFECT/releases/download/v0.1.0/DEFECT-v0.1.0-Win64.zip)** · [Релиз v0.1.0](https://github.com/reyjkizi/DEFECT/releases/tag/v0.1.0)
+
 [Игровые механики](#игровые-механики) · [Управление](#управление) · [Техническая часть](#техническая-часть) · [Запуск](#запуск)
 
 </div>
